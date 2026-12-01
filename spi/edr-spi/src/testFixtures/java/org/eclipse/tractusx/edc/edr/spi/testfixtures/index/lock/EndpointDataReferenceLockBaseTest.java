@@ -19,10 +19,10 @@
 
 package org.eclipse.tractusx.edc.edr.spi.testfixtures.index.lock;
 
-import org.eclipse.tractusx.edc.edr.spi.types.EndpointDataReferenceEntry;
 import org.eclipse.edc.controlplane.DataAddress;
 import org.eclipse.tractusx.edc.edr.spi.CoreConstants;
 import org.eclipse.tractusx.edc.edr.spi.index.lock.EndpointDataReferenceLock;
+import org.eclipse.tractusx.edc.edr.spi.types.EndpointDataReferenceEntry;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

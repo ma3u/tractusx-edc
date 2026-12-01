@@ -19,11 +19,11 @@
 
 package org.eclipse.tractusx.edc.edr.core.lock;
 
-import org.eclipse.edc.edr.store.defaults.InMemoryEndpointDataReferenceEntryIndex;
 import org.eclipse.edc.junit.annotations.ComponentTest;
 import org.eclipse.edc.query.CriterionOperatorRegistryImpl;
 import org.eclipse.edc.transaction.spi.NoopTransactionContext;
 import org.eclipse.edc.transaction.spi.TransactionContext;
+import org.eclipse.tractusx.edc.edr.core.store.defaults.InMemoryEndpointDataReferenceEntryIndex;
 import org.eclipse.tractusx.edc.edr.spi.index.lock.EndpointDataReferenceLock;
 import org.eclipse.tractusx.edc.edr.spi.testfixtures.index.lock.EndpointDataReferenceLockBaseTest;
 import org.junit.jupiter.api.BeforeEach;

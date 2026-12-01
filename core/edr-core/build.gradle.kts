@@ -22,21 +22,20 @@ plugins {
 }
 
 dependencies {
-    implementation(libs.edc.lib.util)
-    implementation(project(":spi:edr-spi"))
-    implementation(libs.edc.spi.transactionspi)
+    api(project(":spi:edr-spi"))
 
+    implementation(libs.edc.lib.util)
+    implementation(libs.edc.lib.store)
+    implementation(libs.edc.spi.controlplane)
+    implementation(libs.edc.spi.transactionspi)
     implementation(libs.edc.spi.transaction.datasource)
 
     implementation(project(":spi:tokenrefresh-spi"))
-    implementation(project(":spi:edr-spi"))
     implementation(project(":spi:core-spi"))
 
     testImplementation(libs.edc.junit)
-    testImplementation(libs.edc.core.edrstore)
     testImplementation(libs.edc.lib.query)
+    testImplementation(libs.edc.lib.boot)
     testImplementation(libs.awaitility)
     testImplementation(testFixtures(project(":spi:edr-spi")))
-
 }
-
