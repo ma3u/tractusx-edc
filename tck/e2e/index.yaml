@@ -34,7 +34,8 @@ metadata:
   description: >
     Proves that a partner finds an offer in the catalog, negotiates a contract
     and gets the data, that an offer never published is not found, and that
-    the data plane refuses a call without a token.
+    the data plane refuses a call without a token, and that the offer in the
+    catalog carries the provider's usage policy.
   authors:
     - name: Matthias Buchhorn
       company: Eclipse Tractus-X
@@ -144,3 +145,5 @@ tests:
     name: An offer that was never published is not in the catalog
   - id: no_token_no_data.yaml
     name: The data plane refuses a call without a token
+  - id: offer_carries_the_policy.yaml
+    name: The offer in the catalog carries the usage policy
