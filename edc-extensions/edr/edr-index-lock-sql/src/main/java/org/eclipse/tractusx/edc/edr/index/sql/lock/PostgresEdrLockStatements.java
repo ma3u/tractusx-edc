@@ -19,9 +19,8 @@
 
 package org.eclipse.tractusx.edc.edr.index.sql.lock;
 
-
-import org.eclipse.edc.edr.store.index.sql.schema.EndpointDataReferenceEntryStatements;
-import org.eclipse.edc.edr.store.index.sql.schema.postgres.PostgresDialectStatements;
+import org.eclipse.tractusx.edc.edr.index.sql.schema.EndpointDataReferenceEntryStatements;
+import org.eclipse.tractusx.edc.edr.index.sql.schema.postgres.PostgresDialectStatements;
 
 import static java.lang.String.format;
 

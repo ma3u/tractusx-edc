@@ -32,12 +32,12 @@ import org.eclipse.edc.connector.controlplane.contract.spi.types.agreement.Contr
 import org.eclipse.edc.connector.controlplane.services.spi.transferprocess.TransferProcessService;
 import org.eclipse.edc.connector.controlplane.transfer.spi.types.TransferProcess;
 import org.eclipse.edc.connector.controlplane.transfer.spi.types.TransferRequest;
-import org.eclipse.edc.participantcontext.spi.service.ParticipantContextSupplier;
+import org.eclipse.edc.controlplane.CallbackAddress;
+import org.eclipse.edc.participantcontext.spi.service.ParticipantContextService;
 import org.eclipse.edc.participantcontext.spi.types.ParticipantContext;
 import org.eclipse.edc.policy.model.Policy;
 import org.eclipse.edc.spi.monitor.Monitor;
 import org.eclipse.edc.spi.result.ServiceResult;
-import org.eclipse.edc.controlplane.CallbackAddress;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtensionContext;
@@ -52,11 +52,12 @@ import java.util.Set;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.eclipse.tractusx.edc.callback.ContractNegotiationCallback.DATA_DESTINATION;
+import static org.eclipse.tractusx.edc.callback.ContractNegotiationCallback.TRANSFER_TYPE;
 import static org.eclipse.tractusx.edc.callback.TestFunctions.getNegotiationFinalizedEvent;
 import static org.eclipse.tractusx.edc.callback.TestFunctions.remoteMessage;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -69,12 +70,15 @@ public class ContractNegotiationCallbackTest {
 
     Monitor monitor = mock(Monitor.class);
 
+    ParticipantContextService participantContextService = mock(ParticipantContextService.class);
+
     ContractNegotiationCallback callback;
 
     private static <T extends ContractNegotiationEvent, B extends ContractNegotiationEvent.Builder<T, B>> B baseBuilder(B builder) {
         var callbacks = List.of(CallbackAddress.Builder.newInstance().uri("http://local").events(Set.of("test")).build());
         return builder
                 .contractNegotiationId("id")
+                .participantContextId("participantContextId")
                 .protocol("test")
                 .callbackAddresses(callbacks)
                 .counterPartyAddress("addr")
@@ -83,17 +87,17 @@ public class ContractNegotiationCallbackTest {
 
     @BeforeEach
     void setup() {
-        ParticipantContextSupplier participantContextSupplier = mock();
-        var participantContext = ParticipantContext.Builder.newInstance().identity("any").participantContextId("any").build();
-        when(participantContextSupplier.get()).thenReturn(ServiceResult.success(participantContext));
+        when(participantContextService.getParticipantContext(any())).thenAnswer(i -> ServiceResult.success(
+                ParticipantContext.Builder.newInstance().identity("any").participantContextId(i.getArgument(0)).build()));
         when(monitor.withPrefix(anyString())).thenReturn(monitor);
-        callback = new ContractNegotiationCallback(transferProcessService, monitor, participantContextSupplier);
+        callback = new ContractNegotiationCallback(transferProcessService, monitor, participantContextService);
     }
 
     @Test
     void invoke_shouldStartTransferProcess() {
 
         var captor = ArgumentCaptor.forClass(TransferRequest.class);
+        var participantContextCaptor = ArgumentCaptor.forClass(ParticipantContext.class);
 
         when(transferProcessService.initiateTransfer(any(), any())).thenReturn(ServiceResult.success(TransferProcess.Builder.newInstance().id("test").build()));
 
@@ -103,7 +107,9 @@ public class ContractNegotiationCallbackTest {
         var result = callback.invoke(message);
 
         assertThat(result.succeeded()).isTrue();
-        verify(transferProcessService).initiateTransfer(any(), captor.capture());
+        verify(transferProcessService).initiateTransfer(participantContextCaptor.capture(), captor.capture());
+        verify(participantContextService).getParticipantContext(event.getParticipantContextId());
+        assertThat(participantContextCaptor.getValue().getParticipantContextId()).isEqualTo(event.getParticipantContextId());
 
 
         var transferRequest = captor.getValue();
@@ -114,7 +120,7 @@ public class ContractNegotiationCallbackTest {
             assertThat(tp.getContractId()).isEqualTo(event.getContractAgreement().getId());
             assertThat(tp.getCounterPartyAddress()).isEqualTo(event.getCounterPartyAddress());
             assertThat(tp.getProtocol()).isEqualTo(event.getProtocol());
-            assertThat(tp.getDataDestination()).usingRecursiveComparison().isEqualTo(DATA_DESTINATION);
+            assertThat(tp.getTransferType()).isEqualTo(TRANSFER_TYPE);
         });
 
     }
@@ -130,6 +136,16 @@ public class ContractNegotiationCallbackTest {
         var result = callback.invoke(message);
 
         assertThat(result.failed()).isTrue();
+    }
+
+    @Test
+    void invoke_shouldFail_whenParticipantContextNotFound() {
+        doReturn(ServiceResult.notFound("not found")).when(participantContextService).getParticipantContext(any());
+
+        var result = callback.invoke(remoteMessage(getNegotiationFinalizedEvent()));
+
+        assertThat(result.failed()).isTrue();
+        verifyNoInteractions(transferProcessService);
     }
 
     @ParameterizedTest

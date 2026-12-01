@@ -1,5 +1,6 @@
 /*
  * Copyright (c) 2024 Bayerische Motoren Werke Aktiengesellschaft (BMW AG)
+ * Copyright (c) 2026 Contributors to the Eclipse Foundation
  *
  * See the NOTICE file(s) distributed with this work for additional
  * information regarding copyright ownership.
@@ -17,7 +18,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-package org.eclipse.tractusx.edc.api.edr.v3;
+package org.eclipse.tractusx.edc.api.edr.v5;
 
 import io.restassured.specification.RequestSpecification;
 import org.eclipse.edc.junit.annotations.ApiTest;
@@ -30,18 +31,20 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 @ApiTest
-public class EdrCacheApiV3ControllerTest extends BaseEdrCacheApiControllerTest {
+public class EdrCacheApiV5ControllerTest extends BaseEdrCacheApiControllerTest {
 
     @Override
     protected Object controller() {
         var monitor = mock(Monitor.class);
         when(monitor.withPrefix(anyString())).thenReturn(monitor);
-        return new EdrCacheApiV3Controller(edrStore, transformerRegistry, validator, monitor, edrService, contractNegotiationService, participantContextSupplier);
+        return new EdrCacheApiV5Controller(edrStore, transformerRegistry, monitor, edrService, contractNegotiationService,
+                participantContextService, authorizationService, profileService);
     }
 
+    @Override
     protected RequestSpecification baseRequest() {
         return given()
-                .baseUri("http://localhost:" + port + "/v3")
+                .baseUri("http://localhost:" + port + "/v5/participants/" + PARTICIPANT_CONTEXT_ID)
                 .when();
     }
 

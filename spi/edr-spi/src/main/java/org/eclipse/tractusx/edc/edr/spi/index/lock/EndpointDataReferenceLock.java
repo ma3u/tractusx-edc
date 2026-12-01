@@ -19,9 +19,9 @@
 
 package org.eclipse.tractusx.edc.edr.spi.index.lock;
 
-import org.eclipse.tractusx.edc.edr.spi.types.EndpointDataReferenceEntry;
-import org.eclipse.edc.spi.result.StoreResult;
 import org.eclipse.edc.controlplane.DataAddress;
+import org.eclipse.edc.spi.result.StoreResult;
+import org.eclipse.tractusx.edc.edr.spi.types.EndpointDataReferenceEntry;
 
 import java.time.Instant;
 

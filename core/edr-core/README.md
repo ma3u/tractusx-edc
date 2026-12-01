@@ -9,9 +9,26 @@ via EDR APIs, and it will go through two phases:
 - Contract Negotiation
 - Transfer Request
 
+## EDR store
+
+Upstream EDC 1.0 removed its EDR store (eclipse-edc/Connector#5896). Tractus-X keeps the consumer EDR store; the
+implementation taken from EDC 0.18.2 lives in this module:
+
+- `EndpointDataReferenceStore`: index of EDR entries (`EndpointDataReferenceEntryIndex`) plus the EDRs (data address with
+  the token) kept in the vault (`EndpointDataReferenceCache`, key `edr--<transferProcessId>`)
+- an in-memory `EndpointDataReferenceEntryIndex` as default; the SQL index is in `edc-extensions/edr/edr-index-lock-sql`
+- an event subscriber that stores the EDR of a consumer transfer process when it gets `TransferProcessStarted` (the event
+  carries the data address) and removes it on `TransferProcessCompleted`, `TransferProcessSuspended` and
+  `TransferProcessTerminated`. EDR entries belong to the participant context of the transfer process.
+
+| Key                   | Description                                                                                       | Mandatory | Default |
+|:----------------------|:--------------------------------------------------------------------------------------------------|-----------|---------|
+| edc.edr.vault.path    | Directory/Path where to store EDRs in the vault for vaults that supports hierarchical structuring |           |         |
+| edc.edr.receiver.sync | If true the EDR receiver will be registered as synchronous listener                               |           | false   |
+
 ## EDR Core Configuration
 
-The new API is seamlessly deployed under the well-known management API context, requiring no additional configuration.
+The EDR API (`edr-api-v2`) is deployed on the Management API v5 (`/v5/participants/{participantContextId}/edrs`), requiring no additional configuration.
 However, this is not the case for the EDR Cache storage. The EDR Cache provides two implementations: `InMemory` and `SQL`.
 The `edc-runtime-memory` bundle utilizes the `InMemory` implementation for the EDR Cache without any extra setup.
 On the other hand, the SQL Cache, found in the `edc-controlplane-postgresql-*` bundles, utilizes the SQL implementation

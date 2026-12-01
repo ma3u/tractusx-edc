@@ -24,11 +24,11 @@ package org.eclipse.tractusx.edc.edr.spi.store;
 // (eclipse-edc/Connector#5896). Tractus-X keeps the consumer EDR store until EDRs are served
 // by the consumer's data plane.
 
-import org.eclipse.tractusx.edc.edr.spi.types.EndpointDataReferenceEntry;
+import org.eclipse.edc.controlplane.DataAddress;
 import org.eclipse.edc.runtime.metamodel.annotation.ExtensionPoint;
 import org.eclipse.edc.spi.query.QuerySpec;
 import org.eclipse.edc.spi.result.StoreResult;
-import org.eclipse.edc.controlplane.DataAddress;
+import org.eclipse.tractusx.edc.edr.spi.types.EndpointDataReferenceEntry;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;

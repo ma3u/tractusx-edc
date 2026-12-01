@@ -19,11 +19,11 @@
 
 package org.eclipse.tractusx.edc.edr.core.lock;
 
-import org.eclipse.tractusx.edc.edr.spi.store.EndpointDataReferenceEntryIndex;
-import org.eclipse.edc.spi.result.StoreResult;
 import org.eclipse.edc.controlplane.DataAddress;
+import org.eclipse.edc.spi.result.StoreResult;
 import org.eclipse.edc.transaction.spi.TransactionContext;
 import org.eclipse.tractusx.edc.edr.spi.index.lock.EndpointDataReferenceLock;
+import org.eclipse.tractusx.edc.edr.spi.store.EndpointDataReferenceEntryIndex;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;

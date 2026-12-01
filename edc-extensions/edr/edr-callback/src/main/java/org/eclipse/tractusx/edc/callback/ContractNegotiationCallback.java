@@ -22,11 +22,10 @@ package org.eclipse.tractusx.edc.callback;
 import org.eclipse.edc.connector.controlplane.contract.spi.event.contractnegotiation.ContractNegotiationFinalized;
 import org.eclipse.edc.connector.controlplane.services.spi.transferprocess.TransferProcessService;
 import org.eclipse.edc.connector.controlplane.transfer.spi.types.TransferRequest;
-import org.eclipse.edc.participantcontext.spi.service.ParticipantContextSupplier;
+import org.eclipse.edc.participantcontext.spi.service.ParticipantContextService;
 import org.eclipse.edc.spi.event.Event;
 import org.eclipse.edc.spi.monitor.Monitor;
 import org.eclipse.edc.spi.result.Result;
-import org.eclipse.edc.controlplane.DataAddress;
 import org.eclipse.tractusx.edc.spi.callback.InProcessCallback;
 import org.eclipse.tractusx.edc.spi.callback.InProcessCallbackMessage;
 
@@ -36,18 +35,17 @@ import static java.lang.String.format;
 
 public class ContractNegotiationCallback implements InProcessCallback {
 
-    public static final DataAddress DATA_DESTINATION = DataAddress.Builder.newInstance().type("HttpProxy").build();
-    private static final String TRANSFER_TYPE = "HttpData-PULL";
+    public static final String TRANSFER_TYPE = "HttpData-PULL";
 
     private final TransferProcessService transferProcessService;
     private final Monitor monitor;
-    private final ParticipantContextSupplier participantContextSupplier;
+    private final ParticipantContextService participantContextService;
 
     public ContractNegotiationCallback(TransferProcessService transferProcessService, Monitor monitor,
-                                       ParticipantContextSupplier participantContextSupplier) {
+                                       ParticipantContextService participantContextService) {
         this.transferProcessService = transferProcessService;
         this.monitor = monitor.withPrefix(getClass().getSimpleName());
-        this.participantContextSupplier = participantContextSupplier;
+        this.participantContextService = participantContextService;
     }
 
     @Override
@@ -65,12 +63,12 @@ public class ContractNegotiationCallback implements InProcessCallback {
                 .contractId(negotiationFinalized.getContractAgreement().getId())
                 .counterPartyAddress(negotiationFinalized.getCounterPartyAddress())
                 .protocol(negotiationFinalized.getProtocol())
-                .dataDestination(DATA_DESTINATION)
                 .transferType(TRANSFER_TYPE)
                 .callbackAddresses(negotiationFinalized.getCallbackAddresses())
                 .build();
 
-        var result = participantContextSupplier.get()
+        // the transfer belongs to the participant context that negotiated the contract
+        var result = participantContextService.getParticipantContext(negotiationFinalized.getParticipantContextId())
                 .compose(participantContext -> transferProcessService.initiateTransfer(participantContext, transferRequest));
 
         if (result.failed()) {

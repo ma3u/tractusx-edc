@@ -24,9 +24,9 @@ package org.eclipse.tractusx.edc.edr.spi.store;
 // (eclipse-edc/Connector#5896). Tractus-X keeps the consumer EDR store until EDRs are served
 // by the consumer's data plane.
 
+import org.eclipse.edc.controlplane.DataAddress;
 import org.eclipse.edc.runtime.metamodel.annotation.ExtensionPoint;
 import org.eclipse.edc.spi.result.StoreResult;
-import org.eclipse.edc.controlplane.DataAddress;
 
 /**
  * Client side Cache for {@link DataAddress} associated to a transfer process in PULL scenario

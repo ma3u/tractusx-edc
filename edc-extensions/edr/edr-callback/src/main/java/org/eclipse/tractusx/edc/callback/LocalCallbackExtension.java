@@ -23,7 +23,7 @@ import org.eclipse.edc.connector.controlplane.callback.dispatcher.CallbackHttpCl
 import org.eclipse.edc.connector.controlplane.services.spi.callback.CallbackClient;
 import org.eclipse.edc.connector.controlplane.services.spi.transferprocess.TransferProcessService;
 import org.eclipse.edc.http.spi.EdcHttpClient;
-import org.eclipse.edc.participantcontext.single.spi.SingleParticipantContextSupplier;
+import org.eclipse.edc.participantcontext.spi.service.ParticipantContextService;
 import org.eclipse.edc.runtime.metamodel.annotation.Extension;
 import org.eclipse.edc.runtime.metamodel.annotation.Inject;
 import org.eclipse.edc.runtime.metamodel.annotation.Provider;
@@ -54,7 +54,7 @@ public class LocalCallbackExtension implements ServiceExtension {
     @Inject
     private Monitor monitor;
     @Inject
-    private SingleParticipantContextSupplier singleParticipantContextSupplier;
+    private ParticipantContextService participantContextService;
     @Inject
     private EdcHttpClient httpClient;
     @Inject
@@ -69,7 +69,7 @@ public class LocalCallbackExtension implements ServiceExtension {
 
     @Override
     public void initialize(ServiceExtensionContext context) {
-        callbackRegistry.registerHandler(new ContractNegotiationCallback(transferProcessService, monitor, singleParticipantContextSupplier));
+        callbackRegistry.registerHandler(new ContractNegotiationCallback(transferProcessService, monitor, participantContextService));
     }
 
     @Provider

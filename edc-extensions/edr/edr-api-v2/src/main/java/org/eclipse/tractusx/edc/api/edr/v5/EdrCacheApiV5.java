@@ -1,5 +1,6 @@
 /*
  * Copyright (c) 2024 Bayerische Motoren Werke Aktiengesellschaft (BMW AG)
+ * Copyright (c) 2026 Contributors to the Eclipse Foundation
  *
  * See the NOTICE file(s) distributed with this work for additional
  * information regarding copyright ownership.
@@ -17,11 +18,12 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-package org.eclipse.tractusx.edc.api.edr.v3;
+package org.eclipse.tractusx.edc.api.edr.v5;
 
 import io.swagger.v3.oas.annotations.OpenAPIDefinition;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.info.Info;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -30,78 +32,86 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.json.JsonArray;
 import jakarta.json.JsonObject;
-import org.eclipse.edc.api.model.ApiCoreSchema;
-import org.eclipse.edc.connector.controlplane.api.management.contractnegotiation.v3.ContractNegotiationApiV3;
+import jakarta.ws.rs.core.SecurityContext;
+import org.eclipse.edc.api.management.schema.ManagementApiJsonSchema;
 import org.eclipse.tractusx.edc.edr.spi.types.EndpointDataReferenceEntry;
-import org.eclipse.edc.web.spi.ApiErrorDetail;
 
 import static org.eclipse.edc.jsonld.spi.JsonLdKeywords.ID;
 import static org.eclipse.edc.jsonld.spi.JsonLdKeywords.TYPE;
 
-@OpenAPIDefinition
-@Tag(name = "Control Plane EDR Api")
-public interface EdrCacheApiV3 {
+@OpenAPIDefinition(info = @Info(version = "v5"))
+@Tag(name = "Control Plane EDR Api v5")
+public interface EdrCacheApiV5 {
 
     @Operation(description = "Initiates an EDR negotiation by handling a contract negotiation first and then a transfer process for a given offer and with the given counter part. Please note that successfully invoking this endpoint " +
             "only means that the negotiation was initiated.",
+            parameters = { @Parameter(name = "participantContextId", description = "The ID of the participant context", required = true) },
+            requestBody = @RequestBody(content = @Content(schema = @Schema(ref = ManagementApiJsonSchema.V4.CONTRACT_REQUEST))),
             responses = {
                     @ApiResponse(responseCode = "200", description = "The negotiation was successfully initiated.",
-                            content = @Content(schema = @Schema(implementation = ApiCoreSchema.IdResponseSchema.class))),
+                            content = @Content(schema = @Schema(ref = ManagementApiJsonSchema.V4.ID_RESPONSE))),
                     @ApiResponse(responseCode = "400", description = "Request body was malformed",
-                            content = @Content(array = @ArraySchema(schema = @Schema(implementation = ApiErrorDetail.class)))),
+                            content = @Content(array = @ArraySchema(schema = @Schema(ref = ManagementApiJsonSchema.V4.API_ERROR)))),
             })
-    JsonObject initiateEdrNegotiationV3(@Schema(implementation = ContractNegotiationApiV3.ContractRequestSchema.class) JsonObject dto);
+    JsonObject initiateEdrNegotiationV5(String participantContextId, JsonObject dto, SecurityContext securityContext);
 
-    @Operation(description = "Request all Edr entries according to a particular query",
-            requestBody = @RequestBody(
-                    content = @Content(schema = @Schema(implementation = ApiCoreSchema.QuerySpecSchema.class))
-            ),
+    @Operation(description = "Request all Edr entries of the participant context according to a particular query",
+            parameters = { @Parameter(name = "participantContextId", description = "The ID of the participant context", required = true) },
+            requestBody = @RequestBody(content = @Content(schema = @Schema(ref = ManagementApiJsonSchema.V4.QUERY_SPEC))),
             responses = {
                     @ApiResponse(responseCode = "200", description = "The edr entries matching the query",
                             content = @Content(array = @ArraySchema(schema = @Schema(implementation = EndpointDataReferenceEntrySchema.class)))),
                     @ApiResponse(responseCode = "400", description = "Request body was malformed",
-                            content = @Content(array = @ArraySchema(schema = @Schema(implementation = ApiCoreSchema.ApiErrorDetailSchema.class))))
+                            content = @Content(array = @ArraySchema(schema = @Schema(ref = ManagementApiJsonSchema.V4.API_ERROR))))
             })
-    JsonArray requestEdrEntriesV3(JsonObject querySpecJson);
+    JsonArray requestEdrEntriesV5(String participantContextId, JsonObject querySpecJson, SecurityContext securityContext);
 
     @Operation(description = "Gets the EDR data address with the given transfer process ID",
-            parameters = { @Parameter(name = "transferProcessId", description = "The ID of the transferprocess for which the EDR should be fetched", required = true),
+            parameters = {
+                    @Parameter(name = "participantContextId", description = "The ID of the participant context", required = true),
+                    @Parameter(name = "transferProcessId", description = "The ID of the transferprocess for which the EDR should be fetched", required = true),
                     @Parameter(name = "auto_refresh", description = "Whether the access token that is stored on the EDR should be checked for expiry, and renewed if necessary. Default is true.")
             },
             responses = {
                     @ApiResponse(responseCode = "200", description = "The data address",
-                            content = @Content(schema = @Schema(implementation = ApiCoreSchema.DataAddressSchema.class))),
+                            content = @Content(schema = @Schema(type = "object"))),
                     @ApiResponse(responseCode = "400", description = "Request was malformed, e.g. id was null",
-                            content = @Content(array = @ArraySchema(schema = @Schema(implementation = ApiCoreSchema.ApiErrorDetailSchema.class)))),
+                            content = @Content(array = @ArraySchema(schema = @Schema(ref = ManagementApiJsonSchema.V4.API_ERROR)))),
                     @ApiResponse(responseCode = "404", description = "An EDR data address with the given transfer process ID does not exist",
-                            content = @Content(array = @ArraySchema(schema = @Schema(implementation = ApiCoreSchema.ApiErrorDetailSchema.class))))
+                            content = @Content(array = @ArraySchema(schema = @Schema(ref = ManagementApiJsonSchema.V4.API_ERROR))))
             }
     )
-    JsonObject getEdrEntryDataAddressV3(String transferProcessId, boolean autoRefresh);
+    JsonObject getEdrEntryDataAddressV5(String participantContextId, String transferProcessId, boolean autoRefresh, SecurityContext securityContext);
 
     @Operation(description = "Removes an EDR entry given the transfer process ID",
+            parameters = {
+                    @Parameter(name = "participantContextId", description = "The ID of the participant context", required = true),
+                    @Parameter(name = "transferProcessId", description = "The ID of the transferprocess of the EDR entry", required = true)
+            },
             responses = {
                     @ApiResponse(responseCode = "204", description = "EDR entry was deleted successfully"),
                     @ApiResponse(responseCode = "400", description = "Request was malformed, e.g. id was null",
-                            content = @Content(array = @ArraySchema(schema = @Schema(implementation = ApiCoreSchema.ApiErrorDetailSchema.class)))),
+                            content = @Content(array = @ArraySchema(schema = @Schema(ref = ManagementApiJsonSchema.V4.API_ERROR)))),
                     @ApiResponse(responseCode = "404", description = "An EDR entry with the given ID does not exist",
-                            content = @Content(array = @ArraySchema(schema = @Schema(implementation = ApiCoreSchema.ApiErrorDetailSchema.class))))
+                            content = @Content(array = @ArraySchema(schema = @Schema(ref = ManagementApiJsonSchema.V4.API_ERROR))))
             })
-    void removeEdrEntryV3(String transferProcessId);
+    void removeEdrEntryV5(String participantContextId, String transferProcessId, SecurityContext securityContext);
 
     @Operation(description = "Refreshes and returns the EDR data address with the given transfer process ID",
-            parameters = { @Parameter(name = "transferProcessId", description = "The ID of the transferprocess for which the EDR should be fetched", required = true),
+            parameters = {
+                    @Parameter(name = "participantContextId", description = "The ID of the participant context", required = true),
+                    @Parameter(name = "transferProcessId", description = "The ID of the transferprocess for which the EDR should be fetched", required = true),
             },
             responses = {
                     @ApiResponse(responseCode = "200", description = "The data address",
-                            content = @Content(schema = @Schema(implementation = ApiCoreSchema.DataAddressSchema.class))),
+                            content = @Content(schema = @Schema(type = "object"))),
                     @ApiResponse(responseCode = "400", description = "Request was malformed, e.g. id was null",
-                            content = @Content(array = @ArraySchema(schema = @Schema(implementation = ApiCoreSchema.ApiErrorDetailSchema.class)))),
+                            content = @Content(array = @ArraySchema(schema = @Schema(ref = ManagementApiJsonSchema.V4.API_ERROR)))),
                     @ApiResponse(responseCode = "404", description = "An EDR data address with the given transfer process ID does not exist",
-                            content = @Content(array = @ArraySchema(schema = @Schema(implementation = ApiCoreSchema.ApiErrorDetailSchema.class))))
+                            content = @Content(array = @ArraySchema(schema = @Schema(ref = ManagementApiJsonSchema.V4.API_ERROR))))
             }
     )
-    JsonObject refreshEdrV3(String transferProcessId);
+    JsonObject refreshEdrV5(String participantContextId, String transferProcessId, SecurityContext securityContext);
 
 
     @ArraySchema()
@@ -114,8 +124,9 @@ public interface EdrCacheApiV3 {
     ) {
         public static final String EDR_ENTRY_OUTPUT_EXAMPLE = """
                 {
-                    "@context": { "@vocab": "https://w3id.org/edc/v0.0.1/ns/" },
+                    "@context": [ "https://w3id.org/edc/connector/management/v2" ],
                     "@id": "transfer-process-id",
+                    "@type": "EndpointDataReferenceEntry",
                     "transferProcessId": "transfer-process-id",
                     "agreementId": "agreement-id",
                     "contractNegotiationId": "contract-negotiation-id",
