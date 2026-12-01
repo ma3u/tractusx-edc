@@ -31,7 +31,9 @@ import org.eclipse.edc.transform.spi.TypeTransformerRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import tools.jackson.databind.json.JsonMapper;
 
+import java.util.List;
 import java.util.Map;
 
 import static org.eclipse.edc.jsonld.spi.JsonLdKeywords.VOCAB;
@@ -39,8 +41,8 @@ import static org.eclipse.edc.jsonld.spi.Namespaces.DCAT_PREFIX;
 import static org.eclipse.edc.jsonld.spi.Namespaces.DCAT_SCHEMA;
 import static org.eclipse.edc.jsonld.spi.Namespaces.DCT_PREFIX;
 import static org.eclipse.edc.jsonld.spi.Namespaces.DCT_SCHEMA;
-import static org.eclipse.edc.policy.model.OdrlNamespace.ODRL_PREFIX;
-import static org.eclipse.edc.policy.model.OdrlNamespace.ODRL_SCHEMA;
+import static org.eclipse.edc.jsonld.spi.PropertyAndTypeNames.ODRL_PREFIX;
+import static org.eclipse.edc.jsonld.spi.PropertyAndTypeNames.ODRL_SCHEMA;
 import static org.eclipse.edc.protocol.dsp.http.spi.types.HttpMessageProtocol.DATASPACE_PROTOCOL_HTTP;
 import static org.eclipse.edc.protocol.dsp.spi.type.Dsp08Constants.DSP_SCOPE_V_08;
 import static org.eclipse.edc.spi.constants.CoreConstants.EDC_NAMESPACE;
@@ -92,6 +94,23 @@ class DspApiConfigurationV08ExtensionTest {
         extension.initialize(context);
 
         verify(dataspaceProfileContextRegistry).registerDefault(argThat(it -> it.name().equals(DATASPACE_PROTOCOL_HTTP) && it.webhook().url().equals(webhookUrl)));
+    }
+
+    @Test
+    void shouldRegisterTrustedIssuersOnTheProfile(ServiceExtensionContext context, ObjectFactory factory) {
+        when(typeManager.getMapper()).thenReturn(JsonMapper.builder().build());
+        when(context.getConfig()).thenReturn(ConfigFactory.fromMap(Map.of(
+                "edc.iam.trustedissuer.issuer1.id", "did:web:issuer1",
+                "edc.iam.trustedissuer.issuer1.supportedtypes", "[\"MembershipCredential\"]"))
+        );
+        var extension = factory.constructInstance(DspApiConfigurationV08Extension.class);
+
+        extension.initialize(context);
+
+        verify(dataspaceProfileContextRegistry).registerDefault(argThat(it -> it.name().equals(DATASPACE_PROTOCOL_HTTP) &&
+                it.trustedIssuers().size() == 1 &&
+                it.trustedIssuers().get(0).getId().equals("did:web:issuer1") &&
+                it.trustedIssuers().get(0).getSupportedTypes().equals(List.of("MembershipCredential"))));
     }
 
     @Test
