@@ -1,5 +1,6 @@
 /*
  * Copyright (c) 2024 Bayerische Motoren Werke Aktiengesellschaft (BMW AG)
+ * Copyright (c) 2026 Contributors to the Eclipse Foundation
  *
  * See the NOTICE file(s) distributed with this work for additional
  * information regarding copyright ownership.
@@ -22,25 +23,39 @@ package org.eclipse.tractusx.edc.api.edr;
 import jakarta.json.Json;
 import jakarta.json.JsonObject;
 import org.eclipse.edc.connector.controlplane.contract.spi.types.negotiation.ContractNegotiation;
-import org.eclipse.edc.connector.controlplane.contract.spi.types.negotiation.ContractRequest;
 
+import static org.eclipse.edc.connector.controlplane.contract.spi.types.negotiation.ContractRequest.CONTRACT_REQUEST_TYPE_TERM;
+import static org.eclipse.edc.jsonld.spi.JsonLdKeywords.CONTEXT;
+import static org.eclipse.edc.jsonld.spi.JsonLdKeywords.ID;
 import static org.eclipse.edc.jsonld.spi.JsonLdKeywords.TYPE;
-import static org.eclipse.edc.spi.constants.CoreConstants.EDC_NAMESPACE;
+import static org.eclipse.edc.spi.query.QuerySpec.EDC_QUERY_SPEC_TYPE_TERM;
 
 public class TestFunctions {
 
+    public static final String MANAGEMENT_CONTEXT = "https://w3id.org/edc/connector/management/v2";
+
+    /**
+     * A contract request as the Management API v5 expects it: compacted JSON-LD with the management context.
+     */
     public static JsonObject negotiationRequest() {
         return Json.createObjectBuilder()
-                .add(TYPE, ContractRequest.CONTRACT_REQUEST_TYPE)
-                .add(EDC_NAMESPACE + "connectorId", "test")
-                .add(EDC_NAMESPACE + "providerId", "test")
-                .add(EDC_NAMESPACE + "connectorAddress", "test")
-                .add(EDC_NAMESPACE + "protocol", "dataspace-protocol-http")
-                .add(EDC_NAMESPACE + "offer", Json.createObjectBuilder()
-                        .add(EDC_NAMESPACE + "offerId", "offerId")
-                        .add(EDC_NAMESPACE + "assetId", "assetId")
-                        .add(EDC_NAMESPACE + "policy", Json.createObjectBuilder().build())
-                )
+                .add(CONTEXT, Json.createArrayBuilder().add(MANAGEMENT_CONTEXT))
+                .add(TYPE, CONTRACT_REQUEST_TYPE_TERM)
+                .add("counterPartyAddress", "http://provider/api/dsp")
+                .add("protocol", "dataspace-protocol-http:2025-1")
+                .add("policy", Json.createObjectBuilder()
+                        .add(TYPE, "Offer")
+                        .add(ID, "offerId")
+                        .add("assigner", "provider")
+                        .add("target", "assetId"))
+                .build();
+    }
+
+    public static JsonObject querySpec() {
+        return Json.createObjectBuilder()
+                .add(CONTEXT, Json.createArrayBuilder().add(MANAGEMENT_CONTEXT))
+                .add(TYPE, EDC_QUERY_SPEC_TYPE_TERM)
+                .add("offset", 10)
                 .build();
     }
 

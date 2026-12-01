@@ -24,26 +24,18 @@ plugins {
 }
 
 dependencies {
-    implementation(project(":spi:callback-spi"))
     implementation(project(":spi:edr-spi"))
     implementation(project(":spi:core-spi"))
-    implementation(project(":spi:tokenrefresh-spi"))
 
-    implementation(libs.edc.api.management){
-        exclude("org.eclipse.edc", "edr-cache-api")
-    }
-    implementation(libs.edc.lib.api)
-    implementation(libs.edc.lib.validator)
-    implementation(libs.edc.lib.jersey.providers)
-    implementation(project(":spi:edr-spi"))
+    implementation(libs.edc.spi.core)
+    implementation(libs.edc.spi.controlplane)
+    // Management API v5 building blocks (JSON-LD interceptor, schema references, IdResponse)
+    implementation(libs.edc.lib.core.v1)
     implementation(libs.jakarta.rsApi)
 
     testImplementation(testFixtures(libs.edc.core.jersey))
     testImplementation(libs.restAssured)
     testImplementation(libs.edc.junit)
-    testImplementation(libs.edc.lib.jersey.providers)
-    testImplementation(libs.edc.lib.transform)
-    testImplementation(libs.edc.spi.contract)
 }
 
 edcBuild {
