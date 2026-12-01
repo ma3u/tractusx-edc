@@ -23,7 +23,7 @@ plugins {
 
 dependencies {
     implementation(libs.edc.lib.util)
-    implementation(libs.edc.spi.edrstore)
+    implementation(project(":spi:edr-spi"))
     implementation(libs.edc.spi.transactionspi)
 
     implementation(libs.edc.spi.transaction.datasource)

@@ -28,7 +28,7 @@ dependencies {
     implementation(project(":spi:tokenrefresh-spi"))
     implementation(libs.edc.spi.core)
     implementation(libs.edc.spi.decentralized.claims)
-    implementation(libs.edc.spi.edrstore)
+    implementation(project(":spi:edr-spi"))
     implementation(libs.edc.spi.http)
     implementation(libs.edc.spi.jwt)
     implementation(libs.edc.spi.participant.context.single)

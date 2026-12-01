@@ -25,7 +25,7 @@ import org.eclipse.edc.spi.EdcException;
 import org.eclipse.edc.spi.event.EventEnvelope;
 import org.eclipse.edc.spi.monitor.Monitor;
 import org.eclipse.edc.spi.result.Result;
-import org.eclipse.edc.spi.types.domain.callback.CallbackAddress;
+import org.eclipse.edc.controlplane.CallbackAddress;
 import org.eclipse.tractusx.edc.spi.callback.InProcessCallback;
 import org.eclipse.tractusx.edc.spi.callback.InProcessCallbackMessage;
 import org.junit.jupiter.api.BeforeEach;

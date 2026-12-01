@@ -35,7 +35,7 @@ dependencies {
     implementation(project(":edc-extensions:dataplane:dataplane-util"))
     implementation(libs.edc.ext.http)
     implementation(libs.edc.spi.auth)
-    implementation(libs.edc.spi.edrstore)
+    implementation(project(":spi:edr-spi"))
 
 
     testImplementation(libs.edc.junit)

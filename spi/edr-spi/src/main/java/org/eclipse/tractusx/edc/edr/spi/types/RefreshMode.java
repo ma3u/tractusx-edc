@@ -19,7 +19,7 @@
 
 package org.eclipse.tractusx.edc.edr.spi.types;
 
-import org.eclipse.edc.spi.types.domain.DataAddress;
+import org.eclipse.edc.controlplane.DataAddress;
 import org.eclipse.tractusx.edc.edr.spi.service.EdrService;
 
 /**

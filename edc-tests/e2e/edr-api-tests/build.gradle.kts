@@ -26,7 +26,7 @@ dependencies {
     testImplementation(project(":spi:tokenrefresh-spi"))
 
     testImplementation(testFixtures(project(":edc-tests:e2e-fixtures")))
-    testImplementation(libs.edc.spi.edrstore)
+    testImplementation(project(":spi:edr-spi"))
 
     testImplementation(libs.wiremock)
     testImplementation(libs.edc.junit)

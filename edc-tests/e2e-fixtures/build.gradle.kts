@@ -40,7 +40,7 @@ dependencies {
     testFixturesApi(libs.edc.lib.token)
     testFixturesApi(libs.edc.lib.util)
     testFixturesApi(libs.edc.aws.s3.core)
-    testFixturesApi(libs.edc.spi.edrstore)
+    testFixturesApi(project(":spi:edr-spi"))
     testFixturesApi(libs.edc.spi.jsonld)
     testFixturesApi(libs.edc.spi.decentralized.claims)
     testFixturesApi(libs.edc.spi.identity.did)

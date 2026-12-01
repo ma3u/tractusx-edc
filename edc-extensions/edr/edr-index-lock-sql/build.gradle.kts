@@ -29,8 +29,8 @@ dependencies {
     implementation(libs.edc.sql.edrindex)
     implementation(libs.edc.spi.transactionspi)
     implementation(libs.edc.spi.transaction.datasource)
-    implementation(libs.edc.spi.edrstore)
-    api(libs.edc.spi.edrstore)
+    implementation(project(":spi:edr-spi"))
+    api(project(":spi:edr-spi"))
 
 
     implementation(project(":spi:core-spi"))

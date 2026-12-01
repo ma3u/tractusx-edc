@@ -19,7 +19,7 @@
 
 package org.eclipse.tractusx.edc.edr.core;
 
-import org.eclipse.edc.edr.spi.store.EndpointDataReferenceStore;
+import org.eclipse.tractusx.edc.edr.spi.store.EndpointDataReferenceStore;
 import org.eclipse.edc.runtime.metamodel.annotation.Extension;
 import org.eclipse.edc.runtime.metamodel.annotation.Inject;
 import org.eclipse.edc.runtime.metamodel.annotation.Provider;

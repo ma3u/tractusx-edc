@@ -22,7 +22,7 @@ package org.eclipse.tractusx.edc.dataplane.tokenrefresh.core.rules;
 import org.eclipse.edc.connector.dataplane.spi.AccessTokenData;
 import org.eclipse.edc.connector.dataplane.spi.store.AccessTokenDataStore;
 import org.eclipse.edc.spi.iam.ClaimToken;
-import org.eclipse.edc.spi.types.domain.DataAddress;
+import org.eclipse.edc.controlplane.DataAddress;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;

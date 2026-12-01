@@ -19,7 +19,7 @@
 
 package org.eclipse.tractusx.edc.common.tokenrefresh;
 
-import org.eclipse.edc.edr.spi.store.EndpointDataReferenceCache;
+import org.eclipse.tractusx.edc.edr.spi.store.EndpointDataReferenceCache;
 import org.eclipse.edc.http.spi.EdcHttpClient;
 import org.eclipse.edc.iam.decentralizedclaims.spi.SecureTokenService;
 import org.eclipse.edc.participantcontext.single.spi.SingleParticipantContextSupplier;

@@ -24,14 +24,13 @@ plugins {
 
 dependencies {
     implementation(project(":spi:core-spi"))
-    implementation(libs.edc.spi.core)
+    api(libs.edc.spi.core)
+    api(libs.edc.spi.controlplane)
     implementation(libs.edc.spi.contract)
-    implementation(libs.edc.spi.edrstore)
 
     testFixturesImplementation(project(":spi:core-spi"))
     testFixturesImplementation(libs.edc.junit)
     testFixturesImplementation(libs.awaitility)
-    testFixturesImplementation(libs.edc.spi.edrstore)
 
 }
 

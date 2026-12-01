@@ -19,8 +19,8 @@
 
 package org.eclipse.tractusx.edc.edr.spi.testfixtures.index.lock;
 
-import org.eclipse.edc.edr.spi.types.EndpointDataReferenceEntry;
-import org.eclipse.edc.spi.types.domain.DataAddress;
+import org.eclipse.tractusx.edc.edr.spi.types.EndpointDataReferenceEntry;
+import org.eclipse.edc.controlplane.DataAddress;
 import org.eclipse.tractusx.edc.edr.spi.CoreConstants;
 import org.eclipse.tractusx.edc.edr.spi.index.lock.EndpointDataReferenceLock;
 import org.junit.jupiter.api.DisplayName;

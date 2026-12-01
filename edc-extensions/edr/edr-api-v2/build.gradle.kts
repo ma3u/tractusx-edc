@@ -35,7 +35,7 @@ dependencies {
     implementation(libs.edc.lib.api)
     implementation(libs.edc.lib.validator)
     implementation(libs.edc.lib.jersey.providers)
-    implementation(libs.edc.spi.edrstore)
+    implementation(project(":spi:edr-spi"))
     implementation(libs.jakarta.rsApi)
 
     testImplementation(testFixtures(libs.edc.core.jersey))

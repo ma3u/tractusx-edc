@@ -24,5 +24,6 @@ plugins {
 
 dependencies {
     implementation(libs.edc.spi.core)
+    implementation(libs.edc.spi.controlplane)
     implementation(libs.edc.spi.jwt)
 }

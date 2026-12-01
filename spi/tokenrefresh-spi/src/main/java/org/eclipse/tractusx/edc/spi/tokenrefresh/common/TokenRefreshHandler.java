@@ -20,7 +20,7 @@
 package org.eclipse.tractusx.edc.spi.tokenrefresh.common;
 
 import org.eclipse.edc.spi.result.ServiceResult;
-import org.eclipse.edc.spi.types.domain.DataAddress;
+import org.eclipse.edc.controlplane.DataAddress;
 
 /**
  * Handles token refreshing against an OAuth2-compliant token refresh endpoint.

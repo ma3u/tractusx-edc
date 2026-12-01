@@ -34,8 +34,8 @@ import org.eclipse.edc.connector.controlplane.transfer.spi.event.TransferProcess
 import org.eclipse.edc.policy.model.Policy;
 import org.eclipse.edc.spi.event.Event;
 import org.eclipse.edc.spi.event.EventEnvelope;
-import org.eclipse.edc.spi.types.domain.DataAddress;
-import org.eclipse.edc.spi.types.domain.callback.CallbackAddress;
+import org.eclipse.edc.controlplane.DataAddress;
+import org.eclipse.edc.controlplane.CallbackAddress;
 import org.eclipse.tractusx.edc.spi.callback.InProcessCallbackMessage;
 
 import java.time.Instant;

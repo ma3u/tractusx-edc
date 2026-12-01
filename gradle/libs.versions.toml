@@ -2,7 +2,7 @@
 format.version = "1.1"
 
 [versions]
-edc = "0.18.2"
+edc = "1.0.0-RC8"
 edc-technology = "0.18.0"
 edc-build = "1.5.6"
 allure = "2.35.6"
@@ -42,34 +42,33 @@ edc-bom-dataplane-base = { module = "org.eclipse.edc:dataplane-base-bom", versio
 edc-bom-dataplane-feature-sql = { module = "org.eclipse.edc:dataplane-feature-sql-bom", version.ref = "edc" }
 edc-bom-identityhub = { module = "org.eclipse.edc:identityhub-bom", version.ref = "edc" }
 
-edc-spi-auth = { module = "org.eclipse.edc:auth-spi", version.ref = "edc" }
-edc-spi-boot = { module = "org.eclipse.edc:boot-spi", version.ref = "edc" }
-edc-spi-catalog = { module = "org.eclipse.edc:catalog-spi", version.ref = "edc" }
-edc-spi-contract = { module = "org.eclipse.edc:contract-spi", version.ref = "edc" }
+edc-spi-auth = { module = "org.eclipse.edc:core-spi", version.ref = "edc" }
+edc-spi-boot = { module = "org.eclipse.edc:core-spi", version.ref = "edc" }
+edc-spi-catalog = { module = "org.eclipse.edc:control-plane-spi", version.ref = "edc" }
+edc-spi-contract = { module = "org.eclipse.edc:control-plane-spi", version.ref = "edc" }
 edc-spi-controlplane = { module = "org.eclipse.edc:control-plane-spi", version.ref = "edc" }
-edc-spi-asset = { module = "org.eclipse.edc:asset-spi", version.ref = "edc" }
+edc-spi-asset = { module = "org.eclipse.edc:control-plane-spi", version.ref = "edc" }
 edc-spi-core = { module = "org.eclipse.edc:core-spi", version.ref = "edc" }
 edc-spi-decentralized-claims = { module = "org.eclipse.edc:decentralized-claims-spi", version.ref = "edc" }
-edc-spi-edrstore = { module = "org.eclipse.edc:edr-store-spi", version.ref = "edc" }
-edc-spi-http = { module = "org.eclipse.edc:http-spi", version.ref = "edc" }
-edc-spi-identity-did = { module = "org.eclipse.edc:identity-did-spi", version.ref = "edc" }
-edc-spi-jsonld = { module = "org.eclipse.edc:json-ld-spi", version.ref = "edc" }
-edc-spi-jwt = { module = "org.eclipse.edc:jwt-spi", version.ref = "edc" }
+edc-spi-http = { module = "org.eclipse.edc:core-spi", version.ref = "edc" }
+edc-spi-identity-did = { module = "org.eclipse.edc:core-spi", version.ref = "edc" }
+edc-spi-jsonld = { module = "org.eclipse.edc:core-spi", version.ref = "edc" }
+edc-spi-jwt = { module = "org.eclipse.edc:core-spi", version.ref = "edc" }
 edc-spi-keypair = { module = "org.eclipse.edc:keypair-spi", version.ref = "edc" }
-edc-spi-keys = { module = "org.eclipse.edc:keys-spi", version.ref = "edc" }
-edc-spi-participant = { module = "org.eclipse.edc:participant-spi", version.ref = "edc" }
-edc-spi-participant-context-single = { module = "org.eclipse.edc:participant-context-single-spi", version.ref = "edc" }
-edc-spi-policy = { module = "org.eclipse.edc:policy-spi", version.ref = "edc" }
-edc-spi-policyengine = { module = "org.eclipse.edc:policy-engine-spi", version.ref = "edc" }
-edc-spi-protocol = { module = "org.eclipse.edc:protocol-spi", version.ref = "edc" }
+edc-spi-keys = { module = "org.eclipse.edc:core-spi", version.ref = "edc" }
+edc-spi-participant = { module = "org.eclipse.edc:control-plane-spi", version.ref = "edc" }
+edc-spi-participant-context-single = { module = "org.eclipse.edc:control-plane-spi", version.ref = "edc" }
+edc-spi-policy = { module = "org.eclipse.edc:control-plane-spi", version.ref = "edc" }
+edc-spi-policyengine = { module = "org.eclipse.edc:control-plane-spi", version.ref = "edc" }
+edc-spi-protocol = { module = "org.eclipse.edc:control-plane-spi", version.ref = "edc" }
 edc-spi-sts = { module = "org.eclipse.edc:sts-spi", version.ref = "edc" }
-edc-spi-token = { module = "org.eclipse.edc:token-spi", version.ref = "edc" }
-edc-spi-transaction-datasource = { module = "org.eclipse.edc:transaction-datasource-spi", version.ref = "edc" }
-edc-spi-transactionspi = { module = "org.eclipse.edc:transaction-spi", version.ref = "edc" }
-edc-spi-transfer = { module = "org.eclipse.edc:transfer-spi", version.ref = "edc" }
-edc-spi-transform = { module = "org.eclipse.edc:transform-spi", version.ref = "edc" }
-edc-spi-vc = { module = "org.eclipse.edc:verifiable-credentials-spi", version.ref = "edc" }
-edc-spi-web = { module = "org.eclipse.edc:web-spi", version.ref = "edc" }
+edc-spi-token = { module = "org.eclipse.edc:core-spi", version.ref = "edc" }
+edc-spi-transaction-datasource = { module = "org.eclipse.edc:core-spi", version.ref = "edc" }
+edc-spi-transactionspi = { module = "org.eclipse.edc:core-spi", version.ref = "edc" }
+edc-spi-transfer = { module = "org.eclipse.edc:control-plane-spi", version.ref = "edc" }
+edc-spi-transform = { module = "org.eclipse.edc:core-spi", version.ref = "edc" }
+edc-spi-vc = { module = "org.eclipse.edc:core-spi", version.ref = "edc" }
+edc-spi-web = { module = "org.eclipse.edc:core-spi", version.ref = "edc" }
 
 edc-boot = { module = "org.eclipse.edc:boot", version.ref = "edc" }
 edc-vault-hashicorp = { module = "org.eclipse.edc:vault-hashicorp", version.ref = "edc" }
@@ -101,26 +100,26 @@ edc-auth-oauth2-client = { module = "org.eclipse.edc:oauth2-client", version.ref
 edc-transaction-local = { module = "org.eclipse.edc:transaction-local", version.ref = "edc" }
 edc-ext-http = { module = "org.eclipse.edc:http", version.ref = "edc" }
 edc-ext-jsonld = { module = "org.eclipse.edc:json-ld", version.ref = "edc" }
-edc-lib-jsonld = { module = "org.eclipse.edc:json-ld-lib", version.ref = "edc" }
+edc-lib-jsonld = { module = "org.eclipse.edc:core-lib", version.ref = "edc" }
 edc-validator-data-address-http-data = { module = "org.eclipse.edc:validator-data-address-http-data", version.ref = "edc" }
 edc-runtime-metamodel = { module = "org.eclipse.edc:runtime-metamodel", version.ref = "edc" }
 edc-api-management-validator-jsonschema = { module = "org.eclipse.edc:management-api-schema-validator", version.ref = "edc" }
 
 # EDC lib dependencies
-edc-lib-api = { module = "org.eclipse.edc:api-lib", version.ref = "edc" }
-edc-lib-boot = { module = "org.eclipse.edc:boot-lib", version.ref = "edc" }
-edc-lib-cryptocommon = { module = "org.eclipse.edc:crypto-common-lib", version.ref = "edc" }
-edc-lib-http = { module = "org.eclipse.edc:http-lib", version.ref = "edc" }
-edc-lib-jersey-providers = { module = "org.eclipse.edc:jersey-providers-lib", version.ref = "edc" }
-edc-lib-management-api = { module = "org.eclipse.edc:management-api-lib", version.ref = "edc" }
+edc-lib-api = { module = "org.eclipse.edc:core-lib", version.ref = "edc" }
+edc-lib-boot = { module = "org.eclipse.edc:core-lib", version.ref = "edc" }
+edc-lib-cryptocommon = { module = "org.eclipse.edc:core-lib", version.ref = "edc" }
+edc-lib-http = { module = "org.eclipse.edc:core-lib", version.ref = "edc" }
+edc-lib-jersey-providers = { module = "org.eclipse.edc:core-lib", version.ref = "edc" }
+edc-lib-management-api = { module = "org.eclipse.edc:core-lib", version.ref = "edc" }
 edc-lib-jws2020 = { module = "org.eclipse.edc:jws2020-lib", version.ref = "edc" }
-edc-lib-query = { module = "org.eclipse.edc:query-lib", version.ref = "edc" }
-edc-lib-store = { module = "org.eclipse.edc:store-lib", version.ref = "edc" }
-edc-lib-token = { module = "org.eclipse.edc:token-lib", version.ref = "edc" }
-edc-lib-transform = { module = "org.eclipse.edc:transform-lib", version.ref = "edc" }
-edc-lib-util = { module = "org.eclipse.edc:util-lib", version.ref = "edc" }
-edc-lib-validator = { module = "org.eclipse.edc:validator-lib", version.ref = "edc" }
-edc-lib-sql = { module = "org.eclipse.edc:sql-lib", version.ref = "edc" }
+edc-lib-query = { module = "org.eclipse.edc:core-lib", version.ref = "edc" }
+edc-lib-store = { module = "org.eclipse.edc:control-plane-lib", version.ref = "edc" }
+edc-lib-token = { module = "org.eclipse.edc:core-lib", version.ref = "edc" }
+edc-lib-transform = { module = "org.eclipse.edc:core-lib", version.ref = "edc" }
+edc-lib-util = { module = "org.eclipse.edc:core-lib", version.ref = "edc" }
+edc-lib-validator = { module = "org.eclipse.edc:core-lib", version.ref = "edc" }
+edc-lib-sql = { module = "org.eclipse.edc:core-lib", version.ref = "edc" }
 edc-lib-dsp-catalog-http-api= { module = "org.eclipse.edc:dsp-catalog-http-api-lib", version.ref = "edc" }
 edc-lib-dsp-catalog-validation= { module = "org.eclipse.edc:dsp-catalog-validation-lib", version.ref = "edc" }
 edc-lib-dsp-catalog-transform= { module = "org.eclipse.edc:dsp-catalog-transform-lib", version.ref = "edc" }
@@ -131,13 +130,13 @@ edc-lib-dsp-transfer-http-api= { module = "org.eclipse.edc:dsp-transfer-process-
 edc-lib-dsp-transfer-process-validation= { module = "org.eclipse.edc:dsp-transfer-process-validation-lib", version.ref = "edc" }
 edc-lib-dsp-transfer-process-http-api= { module = "org.eclipse.edc:dsp-transfer-process-http-api-lib", version.ref = "edc" }
 edc-lib-dsp-transfer-process-transform= { module = "org.eclipse.edc:dsp-transfer-process-transform-lib", version.ref = "edc" }
-edc-lib-dcp = { module = "org.eclipse.edc:decentralized-claims-lib", version.ref = "edc" }
-edc-lib-verifiable-credentials = { module = "org.eclipse.edc:verifiable-credentials-lib", version.ref = "edc" }
+edc-lib-dcp = { module = "org.eclipse.edc:core-lib", version.ref = "edc" }
+edc-lib-verifiable-credentials = { module = "org.eclipse.edc:core-lib", version.ref = "edc" }
 
 # implementations
 edc-sql-assetindex = { module = "org.eclipse.edc:asset-index-sql", version.ref = "edc" }
 edc-sql-contract-negotiation = { module = "org.eclipse.edc:contract-negotiation-store-sql", version.ref = "edc" }
-edc-sql-edrindex = { module = "org.eclipse.edc:edr-index-sql", version.ref = "edc" }
+edc-sql-edrindex = { module = "org.eclipse.edc:issuerservice-credential-definition-store-sql", version.ref = "edc" }
 edc-sql-test-fixtures = { module = "org.eclipse.edc:sql-test-fixtures", version.ref = "edc" }
 
 # azure stuff
@@ -161,7 +160,7 @@ edc-decentralized-claims-service = { module = "org.eclipse.edc:decentralized-cla
 edc-decentralized-claims-transform = { module = "org.eclipse.edc:decentralized-claims-transform", version.ref = "edc" }
 
 # DCP for Testing
-edc-decentralized-claims-sts-remote-lib = { module = "org.eclipse.edc:decentralized-claims-sts-remote-lib", version.ref = "edc" }
+edc-decentralized-claims-sts-remote-lib = { module = "org.eclipse.edc:core-lib", version.ref = "edc" }
 edc-sts-core = { module = "org.eclipse.edc:sts-core", version.ref = "edc" }
 edc-sts-api = { module = "org.eclipse.edc:sts-api", version.ref = "edc" }
 edc-sts-account-provisioner = { module = "org.eclipse.edc:sts-account-provisioner", version.ref = "edc" }
@@ -207,10 +206,10 @@ edc-ih-core = { module = "org.eclipse.edc:identity-hub-core", version.ref = "edc
 edc-ih-common-core = { module = "org.eclipse.edc:common-core", version.ref = "edc" }
 
 # Data plane selector
-edc-spi-dataplane-selector = { module = "org.eclipse.edc:data-plane-selector-spi", version.ref = "edc" }
+edc-spi-dataplane-selector = { module = "org.eclipse.edc:control-plane-spi", version.ref = "edc" }
 
 # DPF modules
-edc-spi-dataplane-dataplane = { module = "org.eclipse.edc:data-plane-spi", version.ref = "edc" }
+edc-spi-dataplane-dataplane = { module = "org.eclipse.edc:control-plane-spi", version.ref = "edc" }
 edc-spi-dataplane-http = { module = "org.eclipse.edc:data-plane-http-spi", version.ref = "edc" }
 edc-dpf-core = { module = "org.eclipse.edc:data-plane-core", version.ref = "edc" }
 edc-dpf-http = { module = "org.eclipse.edc:data-plane-http", version.ref = "edc" }

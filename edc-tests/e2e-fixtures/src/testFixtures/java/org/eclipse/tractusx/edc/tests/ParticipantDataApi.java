@@ -21,7 +21,7 @@ package org.eclipse.tractusx.edc.tests;
 
 import io.restassured.response.ValidatableResponse;
 import jakarta.json.JsonObject;
-import org.eclipse.edc.spi.types.domain.DataAddress;
+import org.eclipse.edc.controlplane.DataAddress;
 
 import java.util.Map;
 
