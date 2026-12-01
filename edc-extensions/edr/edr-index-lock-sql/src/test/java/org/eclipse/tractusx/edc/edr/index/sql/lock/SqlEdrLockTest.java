@@ -19,15 +19,15 @@
 
 package org.eclipse.tractusx.edc.edr.index.sql.lock;
 
-import org.eclipse.edc.edr.store.index.SqlEndpointDataReferenceEntryIndex;
-import org.eclipse.edc.edr.store.index.sql.schema.EndpointDataReferenceEntryStatements;
-import org.eclipse.edc.edr.store.index.sql.schema.postgres.PostgresDialectStatements;
 import org.eclipse.edc.json.JacksonTypeManager;
 import org.eclipse.edc.junit.annotations.PostgresqlIntegrationTest;
 import org.eclipse.edc.junit.testfixtures.TestUtils;
 import org.eclipse.edc.spi.types.TypeManager;
 import org.eclipse.edc.sql.QueryExecutor;
 import org.eclipse.edc.sql.testfixtures.PostgresqlStoreSetupExtension;
+import org.eclipse.tractusx.edc.edr.index.sql.SqlEndpointDataReferenceEntryIndex;
+import org.eclipse.tractusx.edc.edr.index.sql.schema.EndpointDataReferenceEntryStatements;
+import org.eclipse.tractusx.edc.edr.index.sql.schema.postgres.PostgresDialectStatements;
 import org.eclipse.tractusx.edc.edr.spi.index.lock.EndpointDataReferenceLock;
 import org.eclipse.tractusx.edc.edr.spi.testfixtures.index.lock.EndpointDataReferenceLockBaseTest;
 import org.junit.jupiter.api.AfterEach;

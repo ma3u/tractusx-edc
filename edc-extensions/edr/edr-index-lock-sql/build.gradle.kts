@@ -23,18 +23,13 @@ plugins {
 
 
 dependencies {
+    api(project(":spi:edr-spi"))
 
     implementation(libs.edc.lib.util)
     implementation(libs.edc.lib.sql)
-    implementation(libs.edc.sql.edrindex)
     implementation(libs.edc.spi.transactionspi)
     implementation(libs.edc.spi.transaction.datasource)
-    implementation(project(":spi:edr-spi"))
-    api(project(":spi:edr-spi"))
-
-
     implementation(project(":spi:core-spi"))
-    implementation(project(":spi:edr-spi"))
 
     testImplementation(testFixtures(project(":spi:edr-spi")))
     testImplementation(testFixtures(libs.edc.sql.test.fixtures))
