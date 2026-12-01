@@ -26,7 +26,7 @@ import jakarta.json.JsonObject;
 import org.eclipse.edc.connector.controlplane.catalog.spi.Catalog;
 import org.eclipse.edc.connector.controlplane.catalog.spi.Dataset;
 import org.eclipse.edc.jsonld.spi.JsonLdNamespace;
-import org.eclipse.edc.jsonld.spi.transformer.AbstractNamespaceAwareJsonLdTransformer;
+import org.eclipse.edc.jsonld.spi.transformer.NamespacedJsonLdFromModelTransformer;
 import org.eclipse.edc.participant.spi.ParticipantIdMapper;
 import org.eclipse.edc.spi.types.TypeManager;
 import org.eclipse.edc.transform.spi.TransformerContext;
@@ -54,7 +54,7 @@ import static org.eclipse.edc.jsonld.spi.PropertyAndTypeNames.DSPACE_PROPERTY_PA
  * Unlike the upstream {@code JsonObjectFromCatalogV2025Transformer}, empty {@code dcat:dataset}, {@code dcat:catalog},
  * {@code dcat:distribution} and {@code dcat:service} arrays are always emitted to keep the DSP 0.8 wire format stable.
  */
-public class JsonObjectFromCatalogV08Transformer extends AbstractNamespaceAwareJsonLdTransformer<Catalog, JsonObject> {
+public class JsonObjectFromCatalogV08Transformer extends NamespacedJsonLdFromModelTransformer<Catalog, JsonObject> {
     private final JsonBuilderFactory jsonFactory;
     private final TypeManager typeManager;
     private final String typeContext;

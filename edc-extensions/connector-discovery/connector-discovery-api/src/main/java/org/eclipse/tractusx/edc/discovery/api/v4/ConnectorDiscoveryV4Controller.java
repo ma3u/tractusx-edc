@@ -18,7 +18,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-package org.eclipse.tractusx.edc.discovery.api.v3;
+package org.eclipse.tractusx.edc.discovery.api.v4;
 
 import jakarta.json.JsonObject;
 import jakarta.ws.rs.Consumes;
@@ -33,26 +33,26 @@ import static jakarta.ws.rs.core.MediaType.APPLICATION_JSON;
 
 @Consumes(APPLICATION_JSON)
 @Produces(APPLICATION_JSON)
-@Path("/v3/connectordiscovery")
-public class ConnectorDiscoveryV3Controller implements ConnectorDiscoveryV3Api {
+@Path("/v4/connectordiscovery")
+public class ConnectorDiscoveryV4Controller implements ConnectorDiscoveryV4Api {
 
     private final ConnectorDiscoveryController delegate;
 
-    public ConnectorDiscoveryV3Controller(ConnectorDiscoveryController delegate) {
+    public ConnectorDiscoveryV4Controller(ConnectorDiscoveryController delegate) {
         this.delegate = delegate;
     }
 
     @Path("/dspversionparams")
     @POST
     @Override
-    public void discoverDspVersionParamsV3(JsonObject inputJson, @Suspended AsyncResponse response) {
+    public void discoverDspVersionParamsV4(JsonObject inputJson, @Suspended AsyncResponse response) {
         delegate.discoverDspVersionParams(inputJson, response);
     }
 
     @Path("/connectors")
     @POST
     @Override
-    public void discoverConnectorServicesV3(JsonObject inputJson, @Suspended AsyncResponse response) {
+    public void discoverConnectorServicesV4(JsonObject inputJson, @Suspended AsyncResponse response) {
         delegate.discoverConnectorServices(inputJson, response);
     }
 }

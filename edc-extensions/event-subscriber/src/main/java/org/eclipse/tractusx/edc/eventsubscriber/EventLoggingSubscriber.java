@@ -19,7 +19,6 @@
 
 package org.eclipse.tractusx.edc.eventsubscriber;
 
-import tools.jackson.core.JsonProcessingException;
 import okhttp3.MediaType;
 import okhttp3.Request;
 import okhttp3.RequestBody;
@@ -38,6 +37,7 @@ import org.eclipse.tractusx.edc.eventsubscriber.otelutil.ScopeLog;
 import org.eclipse.tractusx.edc.eventsubscriber.otelutil.StringValue;
 import org.eclipse.tractusx.edc.eventsubscriber.otelutil.SubscribedEventLogRecord;
 import org.jetbrains.annotations.NotNull;
+import tools.jackson.core.JacksonException;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -63,7 +63,6 @@ public class EventLoggingSubscriber implements EventSubscriber {
         this.serviceName = serviceName;
     }
 
-
     @Override
     public <E extends Event> void on(EventEnvelope<E> event) {
         var eventPayload = typeManager.writeValueAsString(event.getPayload());
@@ -86,7 +85,7 @@ public class EventLoggingSubscriber implements EventSubscriber {
             return requestBuilder.post(RequestBody.create(jsonWriter.writeValueAsString(messageWrapper), JSON_MEDIA_TYPE))
                     .url(otelLogsEndpoint)
                     .build();
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new RuntimeException(e);
         }
     }

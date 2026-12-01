@@ -25,6 +25,7 @@ import org.eclipse.edc.iam.decentralizedclaims.spi.SecureTokenService;
 import org.eclipse.edc.iam.decentralizedclaims.sts.remote.RemoteSecureTokenService;
 import org.eclipse.edc.iam.decentralizedclaims.sts.remote.StsRemoteClientConfiguration;
 import org.eclipse.edc.iam.oauth2.spi.client.Oauth2Client;
+import org.eclipse.edc.participantcontext.spi.config.ParticipantContextConfig;
 import org.eclipse.edc.runtime.metamodel.annotation.Extension;
 import org.eclipse.edc.runtime.metamodel.annotation.Inject;
 import org.eclipse.edc.runtime.metamodel.annotation.Provider;
@@ -38,6 +39,9 @@ import org.eclipse.tractusx.edc.iam.dcp.sts.div.DivSecureTokenService;
 import org.eclipse.tractusx.edc.iam.dcp.sts.div.oauth.DivOauth2Client;
 
 import static java.util.Optional.ofNullable;
+import static org.eclipse.tractusx.edc.iam.dcp.sts.StsClientConfigurationExtension.CLIENT_ID;
+import static org.eclipse.tractusx.edc.iam.dcp.sts.StsClientConfigurationExtension.CLIENT_SECRET_ALIAS;
+import static org.eclipse.tractusx.edc.iam.dcp.sts.StsClientConfigurationExtension.TOKEN_URL;
 
 @Extension(RemoteTokenServiceClientExtension.NAME)
 public class RemoteTokenServiceClientExtension implements ServiceExtension {
@@ -63,6 +67,8 @@ public class RemoteTokenServiceClientExtension implements ServiceExtension {
     private Vault vault;
     @Inject
     private DivOauth2Client divOauth2Client;
+    @Inject
+    private ParticipantContextConfig participantContextConfig;
 
     @Override
     public String name() {
@@ -80,7 +86,19 @@ public class RemoteTokenServiceClientExtension implements ServiceExtension {
                 })
                 .orElseGet(() -> {
                     monitor.info("DIV URL not configured, will use the standard EDC Remote STS client");
-                    return new RemoteSecureTokenService(oauth2Client, participantContextId -> clientConfiguration, vault);
+                    return new RemoteSecureTokenService(oauth2Client, this::clientConfiguration, vault);
                 });
+    }
+
+    /**
+     * Resolves the STS client configuration of a participant context. A participant context can set its own
+     * {@code edc.iam.sts.oauth.*} values in its configuration, otherwise the runtime-wide values apply.
+     */
+    private StsRemoteClientConfiguration clientConfiguration(String participantContextId) {
+        var tokenUrl = participantContextConfig.getString(participantContextId, TOKEN_URL, clientConfiguration.tokenUrl());
+        return new StsRemoteClientConfiguration(
+                PathUtils.removeTrailingSlash(tokenUrl),
+                participantContextConfig.getString(participantContextId, CLIENT_ID, clientConfiguration.clientId()),
+                participantContextConfig.getString(participantContextId, CLIENT_SECRET_ALIAS, clientConfiguration.clientSecretAlias()));
     }
 }

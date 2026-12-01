@@ -20,7 +20,6 @@
 
 package org.eclipse.tractusx.edc.discovery.cx.service;
 
-import tools.jackson.databind.ObjectMapper;
 import jakarta.json.JsonArray;
 import okhttp3.Response;
 import org.eclipse.edc.http.spi.EdcHttpClient;
@@ -34,6 +33,7 @@ import org.eclipse.tractusx.edc.discovery.service.BaseConnectorDiscoveryServiceI
 import org.eclipse.tractusx.edc.discovery.spi.CacheConfig;
 import org.eclipse.tractusx.edc.discovery.spi.ConnectorDiscoveryRequest;
 import org.eclipse.tractusx.edc.spi.identity.mapper.BdrsClient;
+import tools.jackson.databind.ObjectMapper;
 
 import java.util.List;
 import java.util.Optional;

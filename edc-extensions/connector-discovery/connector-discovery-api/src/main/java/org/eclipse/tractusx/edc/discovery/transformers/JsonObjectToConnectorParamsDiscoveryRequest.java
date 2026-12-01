@@ -21,7 +21,7 @@
 package org.eclipse.tractusx.edc.discovery.transformers;
 
 import jakarta.json.JsonObject;
-import org.eclipse.edc.jsonld.spi.transformer.AbstractJsonLdTransformer;
+import org.eclipse.edc.jsonld.spi.transformer.JsonLdToModelTransformer;
 import org.eclipse.edc.transform.spi.TransformerContext;
 import org.eclipse.tractusx.edc.discovery.spi.ConnectorParamsDiscoveryRequest;
 import org.jetbrains.annotations.NotNull;
@@ -32,7 +32,7 @@ import static org.eclipse.tractusx.edc.discovery.spi.ConnectorParamsDiscoveryReq
 import static org.eclipse.tractusx.edc.discovery.spi.ConnectorParamsDiscoveryRequest.DISCOVERY_PARAMS_REQUEST_IDENTIFIER_ATTRIBUTE_LEGACY;
 
 public class JsonObjectToConnectorParamsDiscoveryRequest
-        extends AbstractJsonLdTransformer<JsonObject, ConnectorParamsDiscoveryRequest> {
+        extends JsonLdToModelTransformer<JsonObject, ConnectorParamsDiscoveryRequest> {
 
     public JsonObjectToConnectorParamsDiscoveryRequest() {
         super(JsonObject.class, ConnectorParamsDiscoveryRequest.class);

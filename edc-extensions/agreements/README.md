@@ -1,38 +1,25 @@
 # Agreements Retirement Extension
 
-This extension is introduced to allow a dataspace dataset provider to _prematurely_ retire an active contract agreement.
+This extension allowed a dataspace dataset provider to _prematurely_ retire an active contract agreement.
 
-Contract agreements are immutable entities by design. 
-The word prematurely is used here since contract agreements should only expire once the contractual terms agreed upon between participants no longer holds.
+Since upstream EDC 1.0 contract agreements can be retired natively
+([eclipse-edc/Connector#6068](https://github.com/eclipse-edc/Connector/pull/6068),
+[#6085](https://github.com/eclipse-edc/Connector/pull/6085)), based on this extension: a retired agreement carries a
+`retired` flag, a retirement reason and date, the upstream `AgreementRetirementValidator` rejects it in the `transfer`
+and `policy-monitor` scopes (active transfer processes are terminated, new ones fail), and the events
+`ContractAgreementRetired` and `ContractAgreementUnretired` are published.
 
-Even though the previous statements are valid, the need to prematurely retire an active contract agreement exists if, for example, 
-the contract agreement is a digital representation of a physical agreement which might have changed via legal
-mechanisms, hence resulting in a new contract. The digital representation is no longer valid and shouldn't allow any data transfers.
+The Tractus-X service, policy validator and the `/v3/contractagreements/retirements` API are therefore removed. Use the
+Management API instead:
 
-## Technical approach
+| Tractus-X (until 0.12)                                   | EDC 1.0                                                                        |
+|----------------------------------------------------------|--------------------------------------------------------------------------------|
+| `POST /v3/contractagreements/retirements` (agreement id, reason) | `POST /v4/contractagreements/{id}/retire` with a `RetireAgreement` (reason) |
+| `DELETE /v3/contractagreements/retirements/{id}`         | `POST /v4/contractagreements/{id}/unretire`                                    |
+| `POST /v3/contractagreements/retirements/request`        | `POST /v4/contractagreements/request`, the agreements carry `retired`          |
 
-Since contract agreements are immutable, the following approach was used to represent a contract agreement retirement.
+The same endpoints exist below `/v5/participants/{participantContextId}/contractagreements`.
 
-A policy pre validator was introduced that checks if the attached contract agreement exists in the `AgreementRetirementStore`.
-If it exists, the validation is considered failed.
-
-This policy pre validator is registered both in the `policy-monitor` and `transfer` scopes. In both cases, a failed pre validation
-leads to transfer process termination.
-
-An API was created to enable dataset providers to manage `AgreementRetirementEntry` entities in the `AgreementRetirementStore` via an endpoint.
-
-## AgreementRetirementEntry schema
-
-An `AgreementRetirementEntry` is composed of:
-- A contract agreement id.
-- A retirement reason.
-- An agreement retirement timestamp.
-
-`AgreementRetirementEntry` entities can be managed via the `/retireagreements` endpoint of the data management API.
-Please refer to the swagger API spec for detailed examples on how to manage these entities.
-
-## Impact on active or new transfer processes
-
-Once a contract agreement is retired, all active transfer processes related with that agreement
-will be terminated. New transfer process requests made from the consumer using the retired agreement will also fail with an 
-agreement is invalid message.
+What is left are the `AgreementsRetirementStore` implementations of the former retirement entries
+(`edc_agreement_retirement`). The PostgreSQL migration of the connector copies the existing entries into the upstream
+agreement table, so agreements retired before the update stay retired.

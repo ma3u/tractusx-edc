@@ -27,6 +27,7 @@ import org.eclipse.edc.iam.verifiablecredentials.spi.model.VerifiableCredential;
 import org.eclipse.edc.iam.verifiablecredentials.spi.model.VerifiablePresentation;
 import org.eclipse.edc.iam.verifiablecredentials.spi.model.VerifiablePresentationContainer;
 import org.eclipse.edc.iam.verifiablecredentials.spi.validation.CredentialValidationRule;
+import org.eclipse.edc.protocol.spi.DataspaceProfileContextRegistry;
 import org.eclipse.edc.spi.monitor.Monitor;
 import org.eclipse.edc.spi.result.Result;
 import org.eclipse.edc.spi.result.StoreResult;
@@ -37,8 +38,8 @@ import org.eclipse.tractusx.edc.spi.dcp.VerifiablePresentationCacheStore;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.List;
 import java.util.function.UnaryOperator;
 
@@ -61,18 +62,20 @@ public class VerifiablePresentationCacheImpl implements VerifiablePresentationCa
     private final VerifiableCredentialValidationService credentialValidationService;
     private final UnaryOperator<String> didResolver;
     private final RevocationServiceRegistry revocationServiceRegistry;
+    private final DataspaceProfileContextRegistry dataspaceProfileContextRegistry;
     private final Monitor monitor;
 
     public VerifiablePresentationCacheImpl(long cacheValidity, Clock clock, VerifiablePresentationCacheStore store,
                                            VerifiableCredentialValidationService credentialValidationService,
                                            UnaryOperator<String> didResolver, RevocationServiceRegistry revocationServiceRegistry,
-                                           Monitor monitor) {
+                                           DataspaceProfileContextRegistry dataspaceProfileContextRegistry, Monitor monitor) {
         this.cacheValidity = cacheValidity;
         this.clock = clock;
         this.store = store;
         this.credentialValidationService = credentialValidationService;
         this.didResolver = didResolver;
         this.revocationServiceRegistry = revocationServiceRegistry;
+        this.dataspaceProfileContextRegistry = dataspaceProfileContextRegistry;
         this.monitor = monitor.withPrefix(getClass().getSimpleName());
     }
 
@@ -118,9 +121,37 @@ public class VerifiablePresentationCacheImpl implements VerifiablePresentationCa
         var ownDid = didResolver.apply(participantContextId);
 
         return validateRequestedCredentials(presentations, scopes)
-                .compose(ignore -> credentialValidationService.validate(presentations, ownDid, Collections.emptyList()))
+                .compose(ignore -> validateCredentials(presentations, ownDid))
                 .compose(ignore -> verifyPresentationIssuer(counterPartyDid, presentations))
                 .succeeded();
+    }
+
+    /**
+     * Validates the presentations and credentials. Since EDC 1.0 the trusted issuers belong to a dataspace profile,
+     * which is not known when a presentation is cached: a presentation is cached if it is valid for at least one of the
+     * registered dataspace profiles. The identity service validates the presentations it gets from the cache again,
+     * with the profile of the actual request.
+     */
+    private Result<Void> validateCredentials(List<VerifiablePresentationContainer> presentations, String ownDid) {
+        var profiles = dataspaceProfileContextRegistry.getProfiles();
+        if (profiles.isEmpty()) {
+            var msg = "No dataspace profile registered, the credential issuers cannot be checked";
+            monitor.debug(msg);
+            return Result.failure(msg);
+        }
+
+        var failureDetails = new ArrayList<String>();
+        for (var profile : profiles) {
+            var result = credentialValidationService.validate(presentations, ownDid, profile);
+            if (result.succeeded()) {
+                return result;
+            }
+            failureDetails.add("%s: %s".formatted(profile.name(), result.getFailureDetail()));
+        }
+
+        var msg = "VPs/VCs are not valid for any dataspace profile: " + String.join("; ", failureDetails);
+        monitor.debug(msg);
+        return Result.failure(msg);
     }
 
     /**

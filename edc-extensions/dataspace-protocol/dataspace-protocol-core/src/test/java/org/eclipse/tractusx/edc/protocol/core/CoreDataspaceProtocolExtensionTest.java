@@ -26,9 +26,15 @@ import org.eclipse.edc.junit.extensions.DependencyInjectionExtension;
 import org.eclipse.edc.protocol.dsp.http.spi.api.DspBaseWebhookAddress;
 import org.eclipse.edc.protocol.spi.DataspaceProfileContextRegistry;
 import org.eclipse.edc.spi.system.ServiceExtensionContext;
+import org.eclipse.edc.spi.system.configuration.ConfigFactory;
+import org.eclipse.edc.spi.types.TypeManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import tools.jackson.databind.json.JsonMapper;
+
+import java.util.List;
+import java.util.Map;
 
 import static org.eclipse.edc.protocol.dsp.spi.type.Dsp2025Constants.DATASPACE_PROTOCOL_HTTP_V_2025_1;
 import static org.eclipse.edc.protocol.dsp.spi.type.Dsp2025Constants.V_2025_1;
@@ -45,13 +51,16 @@ class CoreDataspaceProtocolExtensionTest {
 
     private final DataspaceProfileContextRegistry dataspaceProfileContextRegistry = mock();
     private final DspBaseWebhookAddress dspBaseWebhookAddress = mock();
+    private final TypeManager typeManager = mock();
 
     @BeforeEach
     void setup(ServiceExtensionContext context) {
         context.registerService(DataspaceProfileContextRegistry.class, dataspaceProfileContextRegistry);
         context.registerService(DspBaseWebhookAddress.class, dspBaseWebhookAddress);
+        context.registerService(TypeManager.class, typeManager);
 
         when(dspBaseWebhookAddress.get()).thenReturn(webhook);
+        when(typeManager.getMapper()).thenReturn(JsonMapper.builder().build());
     }
 
     @Test
@@ -65,5 +74,19 @@ class CoreDataspaceProtocolExtensionTest {
                         dataspaceProfileContext.webhook().url().equals(webhook + V_2025_1_PATH) &&
                         dataspaceProfileContext.idExtractionFunction() instanceof DefaultDcpParticipantIdExtractionFunction
                 ));
+    }
+
+    @Test
+    void initialize_shouldAddTrustedIssuersToTheProfile(ObjectFactory factory, ServiceExtensionContext context) {
+        when(context.getConfig()).thenReturn(ConfigFactory.fromMap(Map.of(
+                "edc.iam.trustedissuer.issuer1.id", "did:web:issuer1")));
+
+        factory.constructInstance(CoreDataspaceProtocolExtension.class).initialize(context);
+
+        verify(dataspaceProfileContextRegistry).register(argThat(
+                dataspaceProfileContext -> dataspaceProfileContext.name().equals(DATASPACE_PROTOCOL_HTTP_V_2025_1) &&
+                        dataspaceProfileContext.trustedIssuers().size() == 1 &&
+                        dataspaceProfileContext.trustedIssuers().get(0).getId().equals("did:web:issuer1") &&
+                        dataspaceProfileContext.trustedIssuers().get(0).getSupportedTypes().equals(List.of("*"))));
     }
 }

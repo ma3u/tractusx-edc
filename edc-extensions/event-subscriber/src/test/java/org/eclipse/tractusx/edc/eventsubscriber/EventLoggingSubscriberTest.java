@@ -19,7 +19,6 @@
 
 package org.eclipse.tractusx.edc.eventsubscriber;
 
-import tools.jackson.databind.ObjectMapper;
 import okhttp3.Headers;
 import okhttp3.HttpUrl;
 import okhttp3.MediaType;
@@ -46,6 +45,7 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
 import java.util.List;
@@ -70,7 +70,6 @@ class EventLoggingSubscriberTest {
         when(mockedMonitor.withPrefix(anyString())).thenReturn(mockedMonitor);
         eventLoggingSubscriber = new EventLoggingSubscriber(typeManager, mockedMonitor, mockedHttpClient, "http://uri.com", "unknown_service");
     }
-
 
     @Test
     void on_unsuccessfulHttpCall_logsWarningMessage() throws IOException {
@@ -103,7 +102,6 @@ class EventLoggingSubscriberTest {
         when(mockedHttpClient.execute(any())).thenReturn(mockedResponse);
         when(mockedResponse.isSuccessful()).thenReturn(true);
 
-
         var event = ContractAgreementReactivated.Builder.newInstance().contractAgreementId(UUID.randomUUID().toString()).build();
         var envelope = EventEnvelope.Builder
                 .newInstance()
@@ -117,7 +115,6 @@ class EventLoggingSubscriberTest {
         verify(mockedResponse, times(1)).close();
     }
 
-
     @Test
     void on_httpCall_BodyIsProperlyMappedToOtelLogsJsonTemplate() throws IOException {
         var captor = ArgumentCaptor.forClass(Request.class);
@@ -125,7 +122,6 @@ class EventLoggingSubscriberTest {
         var objectMapper = new ObjectMapper();
         var buffer = new Buffer();
         when(mockedHttpClient.execute(any())).thenReturn(mockedResponse);
-
 
         var event = ContractAgreementReactivated.Builder.newInstance().contractAgreementId(UUID.randomUUID().toString()).build();
         var envelope = EventEnvelope.Builder
@@ -142,7 +138,6 @@ class EventLoggingSubscriberTest {
         var bodyString = buffer.readUtf8();
         var mappedRequestBody = objectMapper.readValue(bodyString, OtelRequestWrapper.class);
         var payload = objectMapper.writeValueAsString(envelope.getPayload());
-
 
         Assertions.assertNotNull(mappedRequestBody);
         assertThat(mappedRequestBody.resourceLogs())

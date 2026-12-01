@@ -26,11 +26,8 @@ plugins {
 dependencies {
     implementation(libs.edc.spi.decentralized.claims)
     implementation(libs.edc.spi.participant.context.single)
-    implementation(libs.edc.lib.dcp)
-    implementation(libs.edc.lib.verifiable.credentials)
-    implementation(libs.edc.identity.vc.ldp)
-    implementation(libs.edc.identity.vc.jwt)
-    implementation(libs.edc.iam.decentralized.claims.core)
+    implementation(libs.edc.spi.controlplane)
+    implementation(libs.edc.lib.core.v1)
     implementation(libs.edc.iam.decentralized.claims.service)
 
     implementation(project(":spi:dcp-spi"))

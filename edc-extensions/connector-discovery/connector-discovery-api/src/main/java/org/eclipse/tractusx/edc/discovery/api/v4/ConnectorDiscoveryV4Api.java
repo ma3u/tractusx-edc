@@ -18,7 +18,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-package org.eclipse.tractusx.edc.discovery.api.v3;
+package org.eclipse.tractusx.edc.discovery.api.v4;
 
 import io.swagger.v3.oas.annotations.OpenAPIDefinition;
 import io.swagger.v3.oas.annotations.Operation;
@@ -46,7 +46,7 @@ import static org.eclipse.edc.jsonld.spi.JsonLdKeywords.CONTEXT;
                 "discover the right version parameters according to different DSP versions.",
         title = "Connector Discovery API"))
 @Tag(name = "Connector Discovery")
-public interface ConnectorDiscoveryV3Api {
+public interface ConnectorDiscoveryV4Api {
 
     @Operation(description = "Discover supported connector parameters for a given connector endpoint.",
             requestBody = @RequestBody(content = @Content(schema = @Schema(name = "Connector Params Discovery Request",
@@ -63,7 +63,7 @@ public interface ConnectorDiscoveryV3Api {
                     @ApiResponse(responseCode = "400", description = "Request body was malformed",
                             content = @Content(array = @ArraySchema(schema = @Schema(implementation = ApiErrorDetail.class))))
             })
-    void discoverDspVersionParamsV3(JsonObject querySpecJson, @Suspended AsyncResponse response);
+    void discoverDspVersionParamsV4(JsonObject querySpecJson, @Suspended AsyncResponse response);
 
     @Operation(description = "Searches for 'DataService' entries in the DID document of a participant and provides " +
             "the connection parameters for all found connectors by applying the connector param discovery request for each.",
@@ -87,7 +87,7 @@ public interface ConnectorDiscoveryV3Api {
                     @ApiResponse(responseCode = "502", description = "Discovery failed due to connection to counter party",
                             content = @Content(array = @ArraySchema(schema = @Schema(implementation = ApiErrorDetail.class))))
             })
-    void discoverConnectorServicesV3(JsonObject querySpecJson, @Suspended AsyncResponse response);
+    void discoverConnectorServicesV4(JsonObject querySpecJson, @Suspended AsyncResponse response);
 
     @Schema(name = "ConnectorParamsDiscoveryRequest",
             description = "Note: In former versions, the property 'counterPartyId' was named 'bpnl', " +

@@ -17,6 +17,4 @@
 #  SPDX-License-Identifier: Apache-2.0
 #################################################################################
 
-org.eclipse.tractusx.edc.agreements.retirement.AgreementsRetirementPreValidatorRegisterExtension
 org.eclipse.tractusx.edc.agreements.retirement.defaults.DefaultAgreementRetirementStoreProviderExtension
-org.eclipse.tractusx.edc.agreements.retirement.service.AgreementRetirementServiceExtension

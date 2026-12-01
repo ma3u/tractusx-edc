@@ -19,8 +19,6 @@
 
 package org.eclipse.tractusx.edc.did.document.service;
 
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.ObjectMapper;
 import okhttp3.HttpUrl;
 import okhttp3.MediaType;
 import okhttp3.Request;
@@ -47,6 +45,9 @@ import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.params.support.ParameterDeclarations;
 import org.mockito.ArgumentCaptor;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -584,7 +585,7 @@ class DidDocumentServiceDivClientTest {
             JsonNode expectedJsonNode = expectedJsonBody != null ? mapper.readTree(expectedJsonBody) : null;
             var actualJsonNode = request.body() != null ? mapper.readTree(stringifyRequestBody(request)) : null;
             assertThat(actualJsonNode).isEqualTo(expectedJsonNode);
-        } catch (IOException e) {
+        } catch (JacksonException e) {
             throw new RuntimeException("Invalid expectedJsonBody provided", e);
         }
     }

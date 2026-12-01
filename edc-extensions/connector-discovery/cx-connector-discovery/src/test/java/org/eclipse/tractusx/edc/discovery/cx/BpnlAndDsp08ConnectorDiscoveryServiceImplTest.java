@@ -20,7 +20,6 @@
 
 package org.eclipse.tractusx.edc.discovery.cx;
 
-import tools.jackson.databind.ObjectMapper;
 import jakarta.json.Json;
 import jakarta.json.JsonObject;
 import okhttp3.MediaType;
@@ -47,6 +46,9 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.ArgumentsProvider;
 import org.junit.jupiter.params.provider.ArgumentsSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Clock;
 import java.util.List;
@@ -75,8 +77,9 @@ class BpnlAndDsp08ConnectorDiscoveryServiceImplTest {
 
     private final BdrsClient bdrsClient = mock();
     private final DidResolverRegistry didResolver = mock();
-    private final ObjectMapper mapper = new ObjectMapper().configure(
-            tools.jackson.databind.DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+    private final ObjectMapper mapper = JsonMapper.builder()
+            .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false)
+            .build();
     private final EdcHttpClient httpClient = mock();
     private final Clock clock = Clock.systemUTC();
     private final Monitor monitor = mock();
@@ -212,7 +215,6 @@ class BpnlAndDsp08ConnectorDiscoveryServiceImplTest {
                 .hasCauseInstanceOf(InvalidRequestException.class)
                 .hasMessageContaining("found for identifier");
     }
-
 
     @Test
     void discoverVersionParams_shouldReturnFailure_whenBpnlNotResolvable() {

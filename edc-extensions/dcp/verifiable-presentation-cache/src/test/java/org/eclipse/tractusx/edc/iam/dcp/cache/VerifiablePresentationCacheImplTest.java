@@ -24,6 +24,8 @@ import org.eclipse.edc.iam.verifiablecredentials.spi.model.RevocationServiceRegi
 import org.eclipse.edc.iam.verifiablecredentials.spi.model.VerifiableCredential;
 import org.eclipse.edc.iam.verifiablecredentials.spi.model.VerifiablePresentation;
 import org.eclipse.edc.iam.verifiablecredentials.spi.model.VerifiablePresentationContainer;
+import org.eclipse.edc.protocol.spi.DataspaceProfileContext;
+import org.eclipse.edc.protocol.spi.DataspaceProfileContextRegistry;
 import org.eclipse.edc.spi.monitor.Monitor;
 import org.eclipse.edc.spi.result.Result;
 import org.eclipse.edc.spi.result.StoreResult;
@@ -39,7 +41,6 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.function.UnaryOperator;
 
-import static java.util.Collections.emptyList;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.eclipse.edc.junit.assertions.AbstractResultAssert.assertThat;
 import static org.eclipse.edc.spi.result.StoreFailure.Reason.NOT_FOUND;
@@ -48,6 +49,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -72,6 +74,9 @@ class VerifiablePresentationCacheImplTest {
     private final VerifiableCredentialValidationService validationService = mock();
     private final UnaryOperator<String> didResolver = pcId -> ownDid;
     private final RevocationServiceRegistry revocationServiceRegistry = mock();
+    private final DataspaceProfileContextRegistry dataspaceProfileContextRegistry = mock();
+    private final DataspaceProfileContext profile = mock();
+    private final DataspaceProfileContext otherProfile = mock();
     private final Monitor monitor = mock();
 
     private VerifiablePresentationCacheImpl cache;
@@ -91,12 +96,13 @@ class VerifiablePresentationCacheImplTest {
         when(vcExpiresAt.isBefore(any())).thenReturn(false);
 
         when(store.remove(participantContextId, counterPartyDid, scopes)).thenReturn(StoreResult.success());
-        when(validationService.validate(eq(List.of(vpContainer)), eq(ownDid), eq(emptyList()))).thenReturn(Result.success());
+        when(dataspaceProfileContextRegistry.getProfiles()).thenReturn(List.of(profile));
+        when(validationService.validate(eq(List.of(vpContainer)), eq(ownDid), eq(profile))).thenReturn(Result.success());
         when(revocationServiceRegistry.checkValidity(vc)).thenReturn(Result.success());
         when(monitor.withPrefix(anyString())).thenReturn(monitor);
 
         cache = new VerifiablePresentationCacheImpl(cacheValidity, clock, store, validationService, didResolver,
-                revocationServiceRegistry, monitor);
+                revocationServiceRegistry, dataspaceProfileContextRegistry, monitor);
     }
 
     @Nested
@@ -133,11 +139,34 @@ class VerifiablePresentationCacheImplTest {
         @Test
         void store_credentialValidationFails_returnFailure() {
             when(store.store(any())).thenReturn(StoreResult.success());
-            when(validationService.validate(eq(List.of(vpContainer)), eq(ownDid), eq(emptyList()))).thenReturn(Result.failure("error"));
+            when(validationService.validate(eq(List.of(vpContainer)), eq(ownDid), eq(profile))).thenReturn(Result.failure("error"));
 
             var result = cache.store(participantContextId, counterPartyDid, scopes, List.of(vpContainer));
 
             assertThat(result).isFailed();
+        }
+
+        @Test
+        void store_credentialsValidForAnotherProfile_returnSuccess() {
+            when(store.store(any())).thenReturn(StoreResult.success());
+            when(dataspaceProfileContextRegistry.getProfiles()).thenReturn(List.of(profile, otherProfile));
+            when(validationService.validate(eq(List.of(vpContainer)), eq(ownDid), eq(profile))).thenReturn(Result.failure("untrusted issuer"));
+            when(validationService.validate(eq(List.of(vpContainer)), eq(ownDid), eq(otherProfile))).thenReturn(Result.success());
+
+            var result = cache.store(participantContextId, counterPartyDid, scopes, List.of(vpContainer));
+
+            assertThat(result).isSucceeded();
+        }
+
+        @Test
+        void store_noDataspaceProfile_returnFailure() {
+            when(store.store(any())).thenReturn(StoreResult.success());
+            when(dataspaceProfileContextRegistry.getProfiles()).thenReturn(List.of());
+
+            var result = cache.store(participantContextId, counterPartyDid, scopes, List.of(vpContainer));
+
+            assertThat(result).isFailed();
+            verify(store, never()).store(any());
         }
 
         @Test

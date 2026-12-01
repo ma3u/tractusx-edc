@@ -27,9 +27,11 @@ import org.eclipse.edc.connector.controlplane.transform.odrl.from.JsonObjectFrom
 import org.eclipse.edc.jsonld.spi.JsonLd;
 import org.eclipse.edc.participant.spi.ParticipantIdMapper;
 import org.eclipse.edc.protocol.dsp.http.spi.api.DspBaseWebhookAddress;
+import org.eclipse.edc.protocol.dsp.spi.config.DefaultTrustedIssuersConfig;
 import org.eclipse.edc.protocol.spi.DataspaceProfileContext;
 import org.eclipse.edc.protocol.spi.DataspaceProfileContextRegistry;
 import org.eclipse.edc.protocol.spi.DefaultParticipantIdExtractionFunction;
+import org.eclipse.edc.runtime.metamodel.annotation.Configuration;
 import org.eclipse.edc.runtime.metamodel.annotation.Extension;
 import org.eclipse.edc.runtime.metamodel.annotation.Inject;
 import org.eclipse.edc.spi.query.CriterionOperatorRegistry;
@@ -54,9 +56,10 @@ import static org.eclipse.edc.jsonld.spi.Namespaces.DCAT_SCHEMA;
 import static org.eclipse.edc.jsonld.spi.Namespaces.DCT_PREFIX;
 import static org.eclipse.edc.jsonld.spi.Namespaces.DCT_SCHEMA;
 import static org.eclipse.edc.jsonld.spi.Namespaces.DSPACE_PREFIX;
-import static org.eclipse.edc.policy.model.OdrlNamespace.ODRL_PREFIX;
-import static org.eclipse.edc.policy.model.OdrlNamespace.ODRL_SCHEMA;
+import static org.eclipse.edc.jsonld.spi.PropertyAndTypeNames.ODRL_PREFIX;
+import static org.eclipse.edc.jsonld.spi.PropertyAndTypeNames.ODRL_SCHEMA;
 import static org.eclipse.edc.protocol.dsp.http.spi.types.HttpMessageProtocol.DATASPACE_PROTOCOL_HTTP;
+import static org.eclipse.edc.protocol.dsp.spi.config.DefaultTrustedIssuersConfig.CONFIG_PREFIX;
 import static org.eclipse.edc.protocol.dsp.spi.type.Dsp08Constants.DSP_NAMESPACE_V_08;
 import static org.eclipse.edc.protocol.dsp.spi.type.Dsp08Constants.DSP_SCOPE_V_08;
 import static org.eclipse.edc.protocol.dsp.spi.type.Dsp08Constants.DSP_TRANSFORMER_CONTEXT_V_08;
@@ -72,6 +75,13 @@ import static org.eclipse.edc.spi.constants.CoreConstants.JSON_LD;
 public class DspApiConfigurationV08Extension implements ServiceExtension {
 
     public static final String NAME = "Dataspace Protocol API Configuration v08 Extension";
+
+    /**
+     * Since EDC 1.0 the trusted issuers are part of the dataspace profile. The DSP 0.8 profile trusts the same issuers
+     * as the DSP 2025-1 profile ({@code edc.iam.trustedissuer.*}).
+     */
+    @Configuration(context = CONFIG_PREFIX)
+    private Map<String, DefaultTrustedIssuersConfig> trustedIssuers;
 
     @Inject
     private TypeManager typeManager;
@@ -97,7 +107,11 @@ public class DspApiConfigurationV08Extension implements ServiceExtension {
 
     @Override
     public void initialize(ServiceExtensionContext context) {
-        dataspaceProfileContextRegistry.registerDefault(new DataspaceProfileContext(DATASPACE_PROTOCOL_HTTP, V_08, () -> dspWebhookAddress.get(), participantIdExtractionFunction, DSP_NAMESPACE_V_08, List.of()));
+        var trustedIssuerList = trustedIssuers.values().stream()
+                .map(it -> it.createTrustedIssuer(typeManager.getMapper()))
+                .toList();
+        dataspaceProfileContextRegistry.registerDefault(new DataspaceProfileContext(DATASPACE_PROTOCOL_HTTP, V_08,
+                () -> dspWebhookAddress.get(), participantIdExtractionFunction, DSP_NAMESPACE_V_08, List.of(), trustedIssuerList));
 
         // registers ns for DSP scope
         registerNamespaces();

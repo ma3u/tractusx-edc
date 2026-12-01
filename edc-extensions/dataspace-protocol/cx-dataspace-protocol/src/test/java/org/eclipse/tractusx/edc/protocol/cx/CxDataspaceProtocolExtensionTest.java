@@ -26,11 +26,14 @@ import org.eclipse.edc.protocol.dsp.http.spi.api.DspBaseWebhookAddress;
 import org.eclipse.edc.protocol.spi.DataspaceProfileContextRegistry;
 import org.eclipse.edc.spi.system.ServiceExtensionContext;
 import org.eclipse.edc.spi.system.configuration.ConfigFactory;
+import org.eclipse.edc.spi.types.TypeManager;
 import org.eclipse.tractusx.edc.protocol.cx.identifier.BpnExtractionFunction;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import tools.jackson.databind.json.JsonMapper;
 
+import java.util.List;
 import java.util.Map;
 
 import static org.eclipse.edc.protocol.dsp.http.spi.types.HttpMessageProtocol.DATASPACE_PROTOCOL_HTTP;
@@ -48,13 +51,16 @@ class CxDataspaceProtocolExtensionTest {
 
     private final DataspaceProfileContextRegistry dataspaceProfileContextRegistry = mock();
     private final DspBaseWebhookAddress dspBaseWebhookAddress = mock();
+    private final TypeManager typeManager = mock();
     
     @BeforeEach
     void setup(ServiceExtensionContext context) {
         context.registerService(DataspaceProfileContextRegistry.class, dataspaceProfileContextRegistry);
         context.registerService(DspBaseWebhookAddress.class, dspBaseWebhookAddress);
+        context.registerService(TypeManager.class, typeManager);
         
         when(dspBaseWebhookAddress.get()).thenReturn(webhook);
+        when(typeManager.getMapper()).thenReturn(JsonMapper.builder().build());
     }
     
     @Test
@@ -68,5 +74,20 @@ class CxDataspaceProtocolExtensionTest {
                         dataspaceProfileContext.protocolVersion().equals(V_08) &&
                         dataspaceProfileContext.webhook().url().equals(webhook) &&
                         dataspaceProfileContext.idExtractionFunction() instanceof BpnExtractionFunction));
+    }
+
+    @Test
+    void initialize_shouldAddTrustedIssuersToTheProfile(ObjectFactory factory, ServiceExtensionContext context) {
+        when(context.getConfig()).thenReturn(ConfigFactory.fromMap(Map.of(
+                "tractusx.edc.participant.bpn", bpn,
+                "edc.iam.trustedissuer.issuer1.id", "did:web:issuer1")));
+
+        factory.constructInstance(CxDataspaceProtocolExtension.class).initialize(context);
+
+        verify(dataspaceProfileContextRegistry).register(argThat(
+                dataspaceProfileContext -> dataspaceProfileContext.name().equals(DATASPACE_PROTOCOL_HTTP) &&
+                        dataspaceProfileContext.trustedIssuers().size() == 1 &&
+                        dataspaceProfileContext.trustedIssuers().get(0).getId().equals("did:web:issuer1") &&
+                        dataspaceProfileContext.trustedIssuers().get(0).getSupportedTypes().equals(List.of("*"))));
     }
 }

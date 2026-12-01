@@ -22,7 +22,7 @@ package org.eclipse.tractusx.edc.discovery.transformers;
 import jakarta.json.JsonObject;
 import jakarta.json.JsonString;
 import jakarta.json.JsonValue;
-import org.eclipse.edc.jsonld.spi.transformer.AbstractJsonLdTransformer;
+import org.eclipse.edc.jsonld.spi.transformer.JsonLdToModelTransformer;
 import org.eclipse.edc.spi.monitor.Monitor;
 import org.eclipse.edc.transform.spi.TransformerContext;
 import org.eclipse.tractusx.edc.discovery.spi.ConnectorDiscoveryRequest;
@@ -38,7 +38,7 @@ import static org.eclipse.tractusx.edc.discovery.spi.ConnectorDiscoveryRequest.C
 import static org.eclipse.tractusx.edc.discovery.spi.ConnectorDiscoveryRequest.CONNECTOR_DISCOVERY_REQUEST_KNOWNCONNECTORS_ATTRIBUTE;
 
 public class JsonObjectToConnectorDiscoveryRequest extends
-        AbstractJsonLdTransformer<JsonObject, ConnectorDiscoveryRequest> {
+        JsonLdToModelTransformer<JsonObject, ConnectorDiscoveryRequest> {
 
     private Monitor monitor;
 
