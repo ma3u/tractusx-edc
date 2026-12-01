@@ -14,7 +14,7 @@ dcp-tck = "1.0.2"
 dsp-tck = "1.0.1"
 common-tck = "1.0.0"
 flyway = "13.13.0"
-jackson = "2.23.0"
+jackson = "3.3.0"
 jakarta-json = "2.1.3"
 jsonschema = "2.0.0"
 junit = "6.1.3"
@@ -120,16 +120,16 @@ edc-lib-transform = { module = "org.eclipse.edc:core-lib", version.ref = "edc" }
 edc-lib-util = { module = "org.eclipse.edc:core-lib", version.ref = "edc" }
 edc-lib-validator = { module = "org.eclipse.edc:core-lib", version.ref = "edc" }
 edc-lib-sql = { module = "org.eclipse.edc:core-lib", version.ref = "edc" }
-edc-lib-dsp-catalog-http-api= { module = "org.eclipse.edc:dsp-catalog-http-api-lib", version.ref = "edc" }
-edc-lib-dsp-catalog-validation= { module = "org.eclipse.edc:dsp-catalog-validation-lib", version.ref = "edc" }
-edc-lib-dsp-catalog-transform= { module = "org.eclipse.edc:dsp-catalog-transform-lib", version.ref = "edc" }
-edc-lib-dsp-negotiation-validation= { module = "org.eclipse.edc:dsp-negotiation-validation-lib", version.ref = "edc" }
-edc-lib-dsp-negotiation-http-api= { module = "org.eclipse.edc:dsp-negotiation-http-api-lib", version.ref = "edc" }
-edc-lib-dsp-negotiation-transform= { module = "org.eclipse.edc:dsp-negotiation-transform-lib", version.ref = "edc" }
-edc-lib-dsp-transfer-http-api= { module = "org.eclipse.edc:dsp-transfer-process-http-api-lib", version.ref = "edc" }
-edc-lib-dsp-transfer-process-validation= { module = "org.eclipse.edc:dsp-transfer-process-validation-lib", version.ref = "edc" }
-edc-lib-dsp-transfer-process-http-api= { module = "org.eclipse.edc:dsp-transfer-process-http-api-lib", version.ref = "edc" }
-edc-lib-dsp-transfer-process-transform= { module = "org.eclipse.edc:dsp-transfer-process-transform-lib", version.ref = "edc" }
+edc-lib-dsp-catalog-http-api = { module = "org.eclipse.edc:dsp-lib", version.ref = "edc" }
+edc-lib-dsp-catalog-validation = { module = "org.eclipse.edc:dsp-lib", version.ref = "edc" }
+edc-lib-dsp-catalog-transform = { module = "org.eclipse.edc:dsp-lib", version.ref = "edc" }
+edc-lib-dsp-negotiation-validation = { module = "org.eclipse.edc:dsp-lib", version.ref = "edc" }
+edc-lib-dsp-negotiation-http-api = { module = "org.eclipse.edc:dsp-lib", version.ref = "edc" }
+edc-lib-dsp-negotiation-transform = { module = "org.eclipse.edc:dsp-lib", version.ref = "edc" }
+edc-lib-dsp-transfer-http-api = { module = "org.eclipse.edc:dsp-lib", version.ref = "edc" }
+edc-lib-dsp-transfer-process-validation = { module = "org.eclipse.edc:dsp-lib", version.ref = "edc" }
+edc-lib-dsp-transfer-process-http-api = { module = "org.eclipse.edc:dsp-lib", version.ref = "edc" }
+edc-lib-dsp-transfer-process-transform = { module = "org.eclipse.edc:dsp-lib", version.ref = "edc" }
 edc-lib-dcp = { module = "org.eclipse.edc:core-lib", version.ref = "edc" }
 edc-lib-verifiable-credentials = { module = "org.eclipse.edc:core-lib", version.ref = "edc" }
 
@@ -227,7 +227,7 @@ aws-s3transfer = { module = "software.amazon.awssdk:s3-transfer-manager", versio
 bouncyCastle-bcpkixJdk18on = { module = "org.bouncycastle:bcpkix-jdk18on", version.ref = "bouncyCastle-jdk18on" }
 flyway-core = { module = "org.flywaydb:flyway-core", version.ref = "flyway" }
 flyway-database-postgres = { module = "org.flywaydb:flyway-database-postgresql", version.ref = "flyway" }
-jacksonJsonP = { module = "com.fasterxml.jackson.datatype:jackson-datatype-jakarta-jsonp", version.ref = "jackson" }
+jacksonJsonP = { module = "tools.jackson.datatype:jackson-datatype-jakarta-jsonp", version.ref = "jackson" }
 jakarta-rsApi = { module = "jakarta.ws.rs:jakarta.ws.rs-api", version.ref = "rsApi" }
 jakartaJson = { module = "jakarta.json:jakarta.json-api", version.ref = "jakarta-json" }
 jsonschema = { module = "com.networknt:json-schema-validator", version.ref = "jsonschema" }

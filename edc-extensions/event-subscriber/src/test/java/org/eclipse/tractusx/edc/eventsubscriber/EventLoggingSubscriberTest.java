@@ -19,7 +19,7 @@
 
 package org.eclipse.tractusx.edc.eventsubscriber;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import okhttp3.Headers;
 import okhttp3.HttpUrl;
 import okhttp3.MediaType;

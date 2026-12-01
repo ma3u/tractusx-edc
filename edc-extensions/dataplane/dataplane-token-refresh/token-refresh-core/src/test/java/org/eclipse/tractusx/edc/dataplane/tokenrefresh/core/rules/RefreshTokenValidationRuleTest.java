@@ -19,7 +19,7 @@
 
 package org.eclipse.tractusx.edc.dataplane.tokenrefresh.core.rules;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.eclipse.edc.participantcontext.spi.types.ParticipantContext;
 import org.eclipse.edc.spi.security.Vault;
 import org.eclipse.tractusx.edc.dataplane.tokenrefresh.core.RefreshToken;

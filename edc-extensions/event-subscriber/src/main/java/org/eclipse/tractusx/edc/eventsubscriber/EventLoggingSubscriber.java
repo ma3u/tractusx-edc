@@ -19,7 +19,7 @@
 
 package org.eclipse.tractusx.edc.eventsubscriber;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
+import tools.jackson.core.JsonProcessingException;
 import okhttp3.MediaType;
 import okhttp3.Request;
 import okhttp3.RequestBody;

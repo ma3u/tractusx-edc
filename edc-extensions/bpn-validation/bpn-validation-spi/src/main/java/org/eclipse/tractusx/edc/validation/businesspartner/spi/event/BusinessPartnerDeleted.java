@@ -20,8 +20,8 @@
 package org.eclipse.tractusx.edc.validation.businesspartner.spi.event;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import com.fasterxml.jackson.databind.annotation.JsonPOJOBuilder;
+import tools.jackson.databind.annotation.JsonDeserialize;
+import tools.jackson.databind.annotation.JsonPOJOBuilder;
 
 @JsonDeserialize(builder = BusinessPartnerDeleted.Builder.class)
 public class BusinessPartnerDeleted extends BusinessPartnerEvent {

@@ -19,7 +19,7 @@
 
 package org.eclipse.tractusx.edc.common.tokenrefresh;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import okhttp3.FormBody;
 import okhttp3.HttpUrl;
 import okhttp3.Request;

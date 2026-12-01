@@ -20,49 +20,45 @@
 
 package org.eclipse.tractusx.edc.iam.dcp;
 
-import org.eclipse.edc.policy.context.request.spi.RequestCatalogPolicyContext;
-import org.eclipse.edc.policy.context.request.spi.RequestContractNegotiationPolicyContext;
-import org.eclipse.edc.policy.context.request.spi.RequestTransferProcessPolicyContext;
-import org.eclipse.edc.policy.engine.spi.PolicyEngine;
+import org.eclipse.edc.iam.decentralizedclaims.spi.scope.DcpScope;
+import org.eclipse.edc.iam.decentralizedclaims.spi.scope.DcpScopeRegistry;
 import org.eclipse.edc.runtime.metamodel.annotation.Extension;
 import org.eclipse.edc.runtime.metamodel.annotation.Inject;
 import org.eclipse.edc.runtime.metamodel.annotation.Setting;
+import org.eclipse.edc.spi.EdcException;
 import org.eclipse.edc.spi.monitor.Monitor;
 import org.eclipse.edc.spi.system.ServiceExtension;
 import org.eclipse.edc.spi.system.ServiceExtensionContext;
 import org.eclipse.edc.spi.system.configuration.Config;
-import org.eclipse.tractusx.edc.iam.dcp.scope.DefaultScopeExtractor;
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Set;
-import java.util.stream.Collectors;
+import java.util.List;
 
 import static java.lang.String.format;
-import static org.eclipse.edc.protocol.dsp.spi.type.Dsp08Constants.DSP_SCOPE_V_08;
-import static org.eclipse.edc.protocol.dsp.spi.type.Dsp2025Constants.DSP_SCOPE_V_2025_1;
 import static org.eclipse.tractusx.edc.iam.dcp.DcpDefaultScopeExtension.NAME;
 
+/**
+ * Registers the Tractus-X default DCP scopes (setting {@value #TX_DCP_DEFAULT_SCOPE_PREFIX}) as upstream DCP scopes
+ * of type {@link DcpScope.Type#DEFAULT}, valid for every dataspace profile. Since EDC 1.0 the decentralized claims
+ * core requests default scopes on every catalog, negotiation and transfer request itself, which replaces the former
+ * Tractus-X policy post-validator. New deployments can configure the same scopes directly with
+ * {@code edc.iam.dcp.scopes.<id>.*}.
+ */
 @Extension(NAME)
 public class DcpDefaultScopeExtension implements ServiceExtension {
 
     public static final String TX_DCP_DEFAULT_SCOPE_PREFIX = "tx.edc.iam.dcp.default-scopes";
-
     public static final String TX_DCP_DEFAULT_SCOPE_PREFIX_CONFIG_ALIAS = TX_DCP_DEFAULT_SCOPE_PREFIX + ".<scopeAlias>.";
-
     @Setting(context = TX_DCP_DEFAULT_SCOPE_PREFIX_CONFIG_ALIAS, description = "The alias of the scope e.g. org.eclipse.edc.vc.type")
     public static final String ALIAS = "alias";
-
     @Setting(context = TX_DCP_DEFAULT_SCOPE_PREFIX_CONFIG_ALIAS, description = "The alias of the scope e.g. MembershipCredential")
     public static final String TYPE = "type";
-
     @Setting(context = TX_DCP_DEFAULT_SCOPE_PREFIX_CONFIG_ALIAS, description = "The alias of the scope e.g. read")
     public static final String OPERATION = "operation";
-
     static final String NAME = "Tractusx default scope extension";
-    @Inject
-    private PolicyEngine policyEngine;
+    static final String SCOPE_ID_PREFIX = "tx-default-";
 
+    @Inject
+    private DcpScopeRegistry scopeRegistry;
     @Inject
     private Monitor monitor;
 
@@ -73,30 +69,21 @@ public class DcpDefaultScopeExtension implements ServiceExtension {
 
     @Override
     public void initialize(ServiceExtensionContext context) {
-        var defaultScopes = defaultScopes(context);
-        if (!defaultScopes.isEmpty()) {
-            policyEngine.registerPostValidator(RequestCatalogPolicyContext.class, new DefaultScopeExtractor<>(defaultScopes));
-            policyEngine.registerPostValidator(RequestContractNegotiationPolicyContext.class, new DefaultScopeExtractor<>(defaultScopes));
-            policyEngine.registerPostValidator(RequestTransferProcessPolicyContext.class, new DefaultScopeExtractor<>(defaultScopes));
-        }
+        defaultScopes(context.getConfig(TX_DCP_DEFAULT_SCOPE_PREFIX)).forEach(scope -> scopeRegistry.register(scope)
+                .orElseThrow(failure -> new EdcException(format("Failed to register default DCP scope %s: %s", scope.getId(), failure.getFailureDetail()))));
     }
 
-    private Map<String, Set<String>> defaultScopes(ServiceExtensionContext context) {
-        var config = context.getConfig(TX_DCP_DEFAULT_SCOPE_PREFIX);
-        var scopes = config.partition().map(this::createScope).collect(Collectors.toSet());
-        var scopesByVersion = new HashMap<String, Set<String>>();
-        if (!scopes.isEmpty()) {
-            scopesByVersion.put(DSP_SCOPE_V_08, scopes);
-            scopesByVersion.put(DSP_SCOPE_V_2025_1, scopes);
-        }
-        return scopesByVersion;
+    private List<DcpScope> defaultScopes(Config config) {
+        return config.partition().map(this::createScope).toList();
     }
 
-    private String createScope(Config config) {
-        var alias = config.getString(ALIAS);
-        var type = config.getString(TYPE);
-        var operation = config.getString(OPERATION);
-        return format("%s:%s:%s", alias, type, operation);
-
+    private DcpScope createScope(Config config) {
+        var value = format("%s:%s:%s", config.getString(ALIAS), config.getString(TYPE), config.getString(OPERATION));
+        return DcpScope.Builder.newInstance()
+                .id(SCOPE_ID_PREFIX + config.currentNode())
+                .type(DcpScope.Type.DEFAULT)
+                .value(value)
+                .profile(DcpScope.WILDCARD)
+                .build();
     }
 }

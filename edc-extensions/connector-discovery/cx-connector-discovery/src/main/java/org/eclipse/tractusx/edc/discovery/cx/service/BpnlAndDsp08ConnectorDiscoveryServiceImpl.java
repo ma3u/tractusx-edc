@@ -20,7 +20,7 @@
 
 package org.eclipse.tractusx.edc.discovery.cx.service;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import jakarta.json.JsonArray;
 import okhttp3.Response;
 import org.eclipse.edc.http.spi.EdcHttpClient;

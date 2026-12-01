@@ -20,7 +20,7 @@
 package org.eclipse.tractusx.edc.eventsubscriber.otelutil;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import tools.jackson.databind.annotation.JsonSerialize;
 
 import java.util.List;
 

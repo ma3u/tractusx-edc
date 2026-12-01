@@ -20,8 +20,8 @@
 package org.eclipse.tractusx.edc.agreements.retirement.spi.event;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import com.fasterxml.jackson.databind.annotation.JsonPOJOBuilder;
+import tools.jackson.databind.annotation.JsonDeserialize;
+import tools.jackson.databind.annotation.JsonPOJOBuilder;
 
 @JsonDeserialize(builder = ContractAgreementRetired.Builder.class)
 public class ContractAgreementRetired extends ContractAgreementEvent {

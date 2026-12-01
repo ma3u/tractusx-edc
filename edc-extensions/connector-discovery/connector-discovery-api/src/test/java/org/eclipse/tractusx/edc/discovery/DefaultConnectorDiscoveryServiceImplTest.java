@@ -20,7 +20,7 @@
 
 package org.eclipse.tractusx.edc.discovery;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import jakarta.json.Json;
 import jakarta.json.JsonObject;
 import jakarta.json.JsonObjectBuilder;
@@ -75,7 +75,7 @@ public class DefaultConnectorDiscoveryServiceImplTest {
 
     private final DidResolverRegistry didResolver = mock();
     private final ObjectMapper mapper = new ObjectMapper().configure(
-            com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+            tools.jackson.databind.DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
     private final EdcHttpClient httpClient = mock();
     private final Clock clock = Clock.systemUTC();
     private final Monitor monitor = mock();
