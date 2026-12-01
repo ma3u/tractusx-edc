@@ -19,8 +19,6 @@
 
 package org.eclipse.tractusx.edc.did.document.service;
 
-import tools.jackson.core.JsonProcessingException;
-import tools.jackson.databind.ObjectMapper;
 import okhttp3.HttpUrl;
 import okhttp3.MediaType;
 import okhttp3.Request;
@@ -34,6 +32,8 @@ import org.eclipse.edc.spi.result.Result;
 import org.eclipse.edc.spi.result.ServiceResult;
 import org.eclipse.tractusx.edc.iam.dcp.sts.div.oauth.DivOauth2Client;
 import org.eclipse.tractusx.edc.spi.did.document.service.DidDocumentServiceClient;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
 import java.net.URI;
@@ -204,7 +204,7 @@ public class DidDocumentServiceDivClient implements DidDocumentServiceClient {
                     .filter(Boolean.TRUE::equals)
                     .map(success -> Result.success(body))
                     .orElseGet(() -> Result.failure("Failed to Update Did Document, res: %s".formatted(body)));
-        } catch (IOException e) {
+        } catch (IOException | JacksonException e) {
             monitor.severe("Failed to parse did update response from DIV", e);
             return Result.failure(e.getMessage());
         }
@@ -296,7 +296,7 @@ public class DidDocumentServiceDivClient implements DidDocumentServiceClient {
                     .filter("successful"::equalsIgnoreCase)
                     .map(success -> Result.success(body))
                     .orElseGet(() -> Result.failure("Failed to Update Patch Status, res: %s".formatted(body)));
-        } catch (IOException e) {
+        } catch (IOException | JacksonException e) {
             monitor.severe("Failed to parse patch status response from DIV", e);
             return Result.failure(e.getMessage());
         }
@@ -364,7 +364,7 @@ public class DidDocumentServiceDivClient implements DidDocumentServiceClient {
                     .map(data -> data.path("data").path(0).path("id").asText(null))
                     .map(Result::success)
                     .orElseGet(() -> Result.failure("Failed to Resolve Company Identity Response, res: %s".formatted(body)));
-        } catch (IOException e) {
+        } catch (IOException | JacksonException e) {
             monitor.severe("Failed to parse company identity response from DIV", e);
             return Result.failure(e.getMessage());
         }
@@ -374,7 +374,7 @@ public class DidDocumentServiceDivClient implements DidDocumentServiceClient {
         try {
             var requestBody = RequestBody.create(mapper.writeValueAsString(body), TYPE_JSON);
             return baseRequestWithToken().map(builder -> builder.patch(requestBody).url(url));
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             return Result.failure(e.getMessage());
         }
     }
