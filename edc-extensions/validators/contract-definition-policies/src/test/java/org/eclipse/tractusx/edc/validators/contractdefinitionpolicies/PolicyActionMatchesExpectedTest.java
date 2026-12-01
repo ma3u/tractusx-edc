@@ -26,16 +26,20 @@ import org.eclipse.edc.connector.controlplane.services.spi.policydefinition.Poli
 import org.eclipse.edc.policy.model.Action;
 import org.eclipse.edc.policy.model.Permission;
 import org.eclipse.edc.policy.model.Policy;
+import org.eclipse.edc.spi.result.ServiceResult;
 import org.eclipse.edc.validator.jsonobject.JsonLdPath;
 import org.eclipse.edc.validator.spi.ValidationFailure;
 import org.eclipse.edc.validator.spi.Violation;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
 
 import static jakarta.json.Json.createArrayBuilder;
 import static jakarta.json.Json.createObjectBuilder;
 import static org.assertj.core.api.InstanceOfAssertFactories.list;
 import static org.eclipse.edc.jsonld.spi.JsonLdKeywords.VALUE;
 import static org.eclipse.edc.junit.assertions.AbstractResultAssert.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -121,7 +125,7 @@ class PolicyActionMatchesExpectedTest {
 
     @Test
     void shouldFail_whenPolicyDoesNotExist() {
-        when(policyDefinitionService.findById("policy-id")).thenReturn(null);
+        when(policyDefinitionService.search(any())).thenReturn(ServiceResult.success(List.of()));
 
         var result = policyActionMatchesExpected.validate(createInput());
 
@@ -135,7 +139,7 @@ class PolicyActionMatchesExpectedTest {
     @Test
     void shouldFail_whenExpectedActionDoesNotMatchActualAction() {
         var policyDefinition = createPolicyDefinitionWithAction("access");
-        when(policyDefinitionService.findById("policy-id")).thenReturn(policyDefinition);
+        when(policyDefinitionService.search(any())).thenReturn(ServiceResult.success(List.of(policyDefinition)));
 
         var result = policyActionMatchesExpected.validate(createInput());
 
@@ -147,9 +151,21 @@ class PolicyActionMatchesExpectedTest {
     }
 
     @Test
+    void shouldFail_whenAnyDefinitionWithTheIdHasAnotherAction() {
+        // EDC 1.0: the same policy id can exist in two participant contexts; without the request's context both must match
+        var matching = createPolicyDefinitionWithAction(EXPECTED_ACTION);
+        var other = createPolicyDefinitionWithAction("access");
+        when(policyDefinitionService.search(any())).thenReturn(ServiceResult.success(List.of(matching, other)));
+
+        var result = policyActionMatchesExpected.validate(createInput());
+
+        assertThat(result).isFailed();
+    }
+
+    @Test
     void shouldPass_whenExpectedActionMatchesActualAction() {
         var policyDefinition = createPolicyDefinitionWithAction(EXPECTED_ACTION);
-        when(policyDefinitionService.findById("policy-id")).thenReturn(policyDefinition);
+        when(policyDefinitionService.search(any())).thenReturn(ServiceResult.success(List.of(policyDefinition)));
 
         var result = policyActionMatchesExpected.validate(createInput());
 

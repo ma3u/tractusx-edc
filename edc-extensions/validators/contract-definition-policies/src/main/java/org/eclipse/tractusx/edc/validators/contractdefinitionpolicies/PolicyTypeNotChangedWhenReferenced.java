@@ -70,8 +70,8 @@ public class PolicyTypeNotChangedWhenReferenced implements Validator<JsonObject>
             return ValidationResult.success();
         }
 
-        var existing = policyDefinitionService.findById(id.getString());
-        if (existing == null || sameType(existing.getPolicy(), input)) {
+        var existing = PolicyDefinitions.findAllById(policyDefinitionService, id.getString());
+        if (existing.stream().allMatch(definition -> sameType(definition.getPolicy(), input))) {
             return ValidationResult.success();
         }
 

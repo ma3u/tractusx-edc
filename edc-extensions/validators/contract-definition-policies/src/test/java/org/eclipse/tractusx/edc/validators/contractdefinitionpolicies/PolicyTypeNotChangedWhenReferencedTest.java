@@ -48,7 +48,6 @@ import static org.eclipse.edc.junit.assertions.AbstractResultAssert.assertThat;
 import static org.eclipse.tractusx.edc.policy.cx.validator.PolicyValidationConstants.ACTION_ACCESS;
 import static org.eclipse.tractusx.edc.policy.cx.validator.PolicyValidationConstants.ACTION_USAGE;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -63,7 +62,7 @@ class PolicyTypeNotChangedWhenReferencedTest {
 
     @Test
     void shouldPass_whenPolicyDoesNotExistYet() {
-        when(policyDefinitionService.findById(anyString())).thenReturn(null);
+        when(policyDefinitionService.search(any())).thenReturn(ServiceResult.success(List.of()));
 
         var result = validator.validate(input(ACTION_ACCESS));
 
@@ -147,8 +146,8 @@ class PolicyTypeNotChangedWhenReferencedTest {
         var policy = Policy.Builder.newInstance()
                 .permission(Permission.Builder.newInstance().action(Action.Builder.newInstance().type(actionType).build()).build())
                 .build();
-        when(policyDefinitionService.findById("policy-id"))
-                .thenReturn(PolicyDefinition.Builder.newInstance().id("policy-id").policy(policy).build());
+        when(policyDefinitionService.search(any()))
+                .thenReturn(ServiceResult.success(List.of(PolicyDefinition.Builder.newInstance().id("policy-id").policy(policy).build())));
     }
 
     private void referencedBy(List<ContractDefinition> asAccess, List<ContractDefinition> asContract) {

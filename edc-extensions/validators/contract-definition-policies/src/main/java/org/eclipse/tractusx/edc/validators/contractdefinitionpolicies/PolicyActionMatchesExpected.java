@@ -56,13 +56,15 @@ public class PolicyActionMatchesExpected implements Validator<JsonObject> {
                     violation(format("Could not get value for path '%s' in '%s'", path, input), path.toString()));
         }
 
-        var policyDefinition = policyDefinitionService.findById(policyId);
-        if (policyDefinition == null) {
+        var policyDefinitions = PolicyDefinitions.findAllById(policyDefinitionService, policyId);
+        if (policyDefinitions.isEmpty()) {
             return ValidationResult.failure(
                     violation(format("Policy with ID '%s' does not exist", policyId), path.toString()));
         }
 
-        var hasExpectedAction = policyDefinition.getPolicy().getPermissions().stream()
+        // without the participant context of the request, every definition with this id must carry the expected action
+        var hasExpectedAction = policyDefinitions.stream()
+                .flatMap(definition -> definition.getPolicy().getPermissions().stream())
                 .map(Permission::getAction)
                 .map(Action::getType)
                 .allMatch(expectedAction::equals);
