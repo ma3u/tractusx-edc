@@ -39,10 +39,6 @@ configurations.all {
     // The upstream BOM ships the new Data Plane Signaling (DPS) implementation since 0.18.0, which is not compatible
     // with the Tractus-X data planes yet. The legacy signaling is provided by edc-extensions:legacy-data-plane-signaling,
     // a backport of the deprecated upstream transfer-data-plane-signaling module with a fixed resume.
-    exclude("org.eclipse.edc", "data-plane-signaling")
-    exclude("org.eclipse.edc", "data-plane-signaling-core")
-    exclude("org.eclipse.edc", "data-plane-signaling-oauth2")
-    exclude("org.eclipse.edc", "transfer-data-plane-signaling")
 }
 
 dependencies {
@@ -59,8 +55,6 @@ dependencies {
     implementation(project(":edc-extensions:bpn-validation"))
     implementation(project(":edc-extensions:cx-policy"))
     implementation(project(":edc-extensions:cx-policy-legacy"))
-    implementation(project(":edc-extensions:data-flow-properties-provider"))
-    implementation(project(":edc-extensions:legacy-data-plane-signaling"))
     implementation(project(":edc-extensions:dcp:cx-dcp"))
     implementation(project(":edc-extensions:dcp:tx-dcp"))
     implementation(project(":edc-extensions:dcp:tx-dcp-sts-div"))
@@ -83,9 +77,7 @@ dependencies {
     implementation(project(":edc-extensions:did-document:did-document-service-div"))
 
     runtimeOnly(libs.bundles.edc.monitoring)
-    runtimeOnly(libs.edc.aws.validator.data.address.s3)
     runtimeOnly(libs.edc.controlplane.callback.staticendpoint)
-    runtimeOnly(libs.edc.validator.data.address.http.data)
     runtimeOnly(libs.log4j2.core)
     runtimeOnly(libs.log4j2.json.template)
     runtimeOnly(libs.opentelemetry.log4j.appender)
