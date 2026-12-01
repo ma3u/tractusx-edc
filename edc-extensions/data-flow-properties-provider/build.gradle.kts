@@ -22,11 +22,6 @@ plugins {
     `java-library`
 }
 
-dependencies {
-    implementation(libs.edc.spi.transfer)
-    implementation(project(":spi:core-spi"))
-    implementation(project(":spi:bdrs-client-spi"))
-    implementation(project(":edc-extensions:agreements-bpns:bpns-evaluation-spi"))
-
-    testImplementation(libs.edc.junit)
-}
+// EDC 1.0 removed the DataFlowPropertiesProvider SPI: the control plane talks Data Plane Signaling and the start
+// message carries the transfer process claims and the asset's dataplaneMetadata. This module has no code left;
+// the consumer DID/BPN of a transfer are available to the data plane from the start message (counterPartyId, claims).
