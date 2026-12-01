@@ -23,15 +23,21 @@ package org.eclipse.tractusx.edc.protocol.core;
 import org.eclipse.edc.iam.decentralizedclaims.core.defaults.DefaultDcpParticipantIdExtractionFunction;
 import org.eclipse.edc.participantcontext.single.spi.SingleParticipantContextSupplier;
 import org.eclipse.edc.protocol.dsp.http.spi.api.DspBaseWebhookAddress;
+import org.eclipse.edc.protocol.dsp.spi.config.DefaultTrustedIssuersConfig;
 import org.eclipse.edc.protocol.spi.DataspaceProfileContext;
 import org.eclipse.edc.protocol.spi.DataspaceProfileContextRegistry;
+import org.eclipse.edc.protocol.spi.TrustedIssuer;
+import org.eclipse.edc.runtime.metamodel.annotation.Configuration;
 import org.eclipse.edc.runtime.metamodel.annotation.Inject;
 import org.eclipse.edc.spi.monitor.Monitor;
 import org.eclipse.edc.spi.system.ServiceExtension;
 import org.eclipse.edc.spi.system.ServiceExtensionContext;
+import org.eclipse.edc.spi.types.TypeManager;
 
 import java.util.List;
+import java.util.Map;
 
+import static org.eclipse.edc.protocol.dsp.spi.config.DefaultTrustedIssuersConfig.CONFIG_PREFIX;
 import static org.eclipse.edc.protocol.dsp.spi.type.Dsp2025Constants.DATASPACE_PROTOCOL_HTTP_V_2025_1;
 import static org.eclipse.edc.protocol.dsp.spi.type.Dsp2025Constants.DSP_NAMESPACE_V_2025_1;
 import static org.eclipse.edc.protocol.dsp.spi.type.Dsp2025Constants.V_2025_1;
@@ -39,8 +45,17 @@ import static org.eclipse.edc.protocol.dsp.spi.type.Dsp2025Constants.V_2025_1_PA
 
 public class CoreDataspaceProtocolExtension implements ServiceExtension {
 
+    /**
+     * Since EDC 1.0 the trusted issuers are part of the dataspace profile. The profiles registered here replace the
+     * upstream default profiles, so they carry the issuers configured in {@code edc.iam.trustedissuer.*}.
+     */
+    @Configuration(context = CONFIG_PREFIX)
+    private Map<String, DefaultTrustedIssuersConfig> trustedIssuers;
+
     @Inject
     private DataspaceProfileContextRegistry contextRegistry;
+    @Inject
+    private TypeManager typeManager;
     @Inject
     private DspBaseWebhookAddress dspWebhookAddress;
     @Inject
@@ -50,6 +65,13 @@ public class CoreDataspaceProtocolExtension implements ServiceExtension {
 
     @Override
     public void initialize(ServiceExtensionContext context) {
-        contextRegistry.register(new DataspaceProfileContext(DATASPACE_PROTOCOL_HTTP_V_2025_1, V_2025_1, () -> dspWebhookAddress.get() + V_2025_1_PATH, new DefaultDcpParticipantIdExtractionFunction(), DSP_NAMESPACE_V_2025_1, List.of()));
+        contextRegistry.register(new DataspaceProfileContext(DATASPACE_PROTOCOL_HTTP_V_2025_1, V_2025_1, () -> dspWebhookAddress.get() + V_2025_1_PATH,
+                new DefaultDcpParticipantIdExtractionFunction(), DSP_NAMESPACE_V_2025_1, List.of(), trustedIssuers()));
+    }
+
+    private List<TrustedIssuer> trustedIssuers() {
+        return trustedIssuers.values().stream()
+                .map(it -> it.createTrustedIssuer(typeManager.getMapper()))
+                .toList();
     }
 }

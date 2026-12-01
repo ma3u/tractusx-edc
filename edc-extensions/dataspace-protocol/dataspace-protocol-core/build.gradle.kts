@@ -32,6 +32,7 @@ dependencies {
     implementation(libs.edc.spi.participant.context.single)
     implementation(libs.edc.ih.spi.credentials)
 
+    implementation(libs.dsp.spi)
     implementation(libs.dsp.spi.http)
     implementation(libs.dsp.spi.v2025)
 
