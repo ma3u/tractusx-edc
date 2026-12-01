@@ -23,23 +23,7 @@ plugins {
     id(libs.plugins.swagger.get().pluginId)
 }
 
-dependencies {
-
-    implementation(project(":edc-extensions:agreements:retirement-evaluation-spi"))
-    implementation(libs.edc.api.management.config)
-    implementation(libs.edc.lib.jersey.providers)
-
-    implementation(libs.jakarta.rsApi)
-
-    testImplementation(testFixtures(libs.edc.core.jersey))
-    testImplementation(libs.edc.spi.core)
-    testImplementation(libs.edc.junit)
-    testImplementation(libs.restAssured)
-    testImplementation(project(":edc-extensions:agreements:retirement-evaluation-spi"))
-}
-
-edcBuild {
-    swagger {
-        apiGroup.set("control-plane")
-    }
-}
+// EDC 1.0 removed the Management API v3 and retires contract agreements natively (eclipse-edc/Connector#6068,
+// #6085): POST /v4/contractagreements/{id}/retire and /unretire, or the same below
+// /v5/participants/{participantContextId}/contractagreements. The Tractus-X /v3/contractagreements/retirements API
+// is therefore not carried over and this module has no code left.

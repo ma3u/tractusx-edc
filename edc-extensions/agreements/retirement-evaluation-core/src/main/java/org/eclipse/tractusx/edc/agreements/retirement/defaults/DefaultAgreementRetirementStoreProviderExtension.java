@@ -26,13 +26,10 @@ import org.eclipse.edc.spi.query.CriterionOperatorRegistry;
 import org.eclipse.edc.spi.system.ServiceExtension;
 import org.eclipse.tractusx.edc.agreements.retirement.spi.store.AgreementsRetirementStore;
 
-import static org.eclipse.tractusx.edc.agreements.retirement.AgreementsRetirementPreValidatorRegisterExtension.NAME;
-
-
-@Extension(NAME)
+@Extension(DefaultAgreementRetirementStoreProviderExtension.NAME)
 public class DefaultAgreementRetirementStoreProviderExtension implements ServiceExtension {
 
-    private static final String NAME = "Default Agreements Store Provider Extension";
+    static final String NAME = "Default Agreements Store Provider Extension";
 
     @Inject
     CriterionOperatorRegistry criterionOperatorRegistry;
