@@ -90,7 +90,8 @@ public class ConnectorDiscoveryExtension implements ServiceExtension {
     private Clock clock;
     @Inject
     private Monitor monitor;
-    @Inject
+    // only provided by runtimes that offer the participant context scoped Management API v5 (management-api-authorization)
+    @Inject(required = false)
     private AuthorizationService authorizationService;
 
     @Setting(description = "Expiry time for caching protocol version information in milliseconds",
@@ -116,9 +117,11 @@ public class ConnectorDiscoveryExtension implements ServiceExtension {
         webService.registerDynamicResource(ApiContext.MANAGEMENT, ConnectorDiscoveryV4Controller.class,
                 new JerseyJsonLdInterceptor(jsonLd, typeManager, JSON_LD, MANAGEMENT_SCOPE));
 
-        webService.registerResource(ApiContext.MANAGEMENT, new ConnectorDiscoveryV5Controller(connectorDiscoveryController, authorizationService));
-        webService.registerDynamicResource(ApiContext.MANAGEMENT, ConnectorDiscoveryV5Controller.class,
-                new JerseyJsonLdInterceptor(jsonLd, typeManager, JSON_LD, MANAGEMENT_SCOPE));
+        if (authorizationService != null) {
+            webService.registerResource(ApiContext.MANAGEMENT, new ConnectorDiscoveryV5Controller(connectorDiscoveryController, authorizationService));
+            webService.registerDynamicResource(ApiContext.MANAGEMENT, ConnectorDiscoveryV5Controller.class,
+                    new JerseyJsonLdInterceptor(jsonLd, typeManager, JSON_LD, MANAGEMENT_SCOPE));
+        }
     }
 
     @Provider(isDefault = true)

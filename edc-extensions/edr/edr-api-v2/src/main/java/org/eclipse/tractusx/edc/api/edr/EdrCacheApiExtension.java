@@ -24,6 +24,7 @@ import jakarta.json.Json;
 import org.eclipse.edc.api.auth.spi.AuthorizationService;
 import org.eclipse.edc.connector.controlplane.services.spi.contractnegotiation.ContractNegotiationService;
 import org.eclipse.edc.jsonld.spi.JsonLd;
+import org.eclipse.edc.participantcontext.single.spi.SingleParticipantContextSupplier;
 import org.eclipse.edc.participantcontext.spi.service.ParticipantContextService;
 import org.eclipse.edc.participantcontext.spi.types.ParticipantResource;
 import org.eclipse.edc.protocol.spi.ParticipantProfileService;
@@ -38,6 +39,7 @@ import org.eclipse.edc.web.jersey.providers.jsonld.JerseyJsonLdInterceptor;
 import org.eclipse.edc.web.spi.WebService;
 import org.eclipse.edc.web.spi.configuration.ApiContext;
 import org.eclipse.tractusx.edc.api.edr.transform.JsonObjectFromEndpointDataReferenceEntryTransformer;
+import org.eclipse.tractusx.edc.api.edr.v4.EdrCacheApiV4Controller;
 import org.eclipse.tractusx.edc.api.edr.v5.EdrCacheApiV5Controller;
 import org.eclipse.tractusx.edc.edr.spi.service.EdrService;
 import org.eclipse.tractusx.edc.edr.spi.store.EndpointDataReferenceStore;
@@ -50,7 +52,8 @@ import static org.eclipse.edc.api.management.ManagementApi.MANAGEMENT_SCOPE_V4;
 import static org.eclipse.edc.spi.constants.CoreConstants.JSON_LD;
 
 /**
- * Registers the EDR API on the Management API v5 ({@code /v5/participants/{participantContextId}/edrs}).
+ * Registers the EDR API on the Management API v4 ({@code /v4/edrs}) of single participant runtimes and on the participant
+ * context scoped Management API v5 ({@code /v5/participants/{participantContextId}/edrs}) where it is available.
  */
 @Extension(EdrCacheApiExtension.NAME)
 public class EdrCacheApiExtension implements ServiceExtension {
@@ -71,8 +74,12 @@ public class EdrCacheApiExtension implements ServiceExtension {
     private EndpointDataReferenceStore edrStore;
     @Inject
     private ParticipantContextService participantContextService;
-    @Inject
+    // provided by runtimes with the participant context scoped Management API v5 (management-api-authorization)
+    @Inject(required = false)
     private AuthorizationService authorizationService;
+    // provided by single participant runtimes (participant-context-connector-classic-core)
+    @Inject(required = false)
+    private SingleParticipantContextSupplier participantContextSupplier;
     @Inject
     private ParticipantProfileService profileService;
     @Inject
@@ -90,11 +97,18 @@ public class EdrCacheApiExtension implements ServiceExtension {
         var mgmtApiTransformerRegistry = transformerRegistry.forContext("management-api");
         mgmtApiTransformerRegistry.register(new JsonObjectFromEndpointDataReferenceEntryTransformer(Json.createBuilderFactory(Map.of())));
 
-        authorizationService.addLookupFunction(EndpointDataReferenceEntry.class, this::findEdrEntry);
+        if (participantContextSupplier != null) {
+            webService.registerResource(ApiContext.MANAGEMENT, new EdrCacheApiV4Controller(edrStore, mgmtApiTransformerRegistry, monitor, edrService,
+                    contractNegotiationService, participantContextService, profileService, participantContextSupplier));
+            webService.registerDynamicResource(ApiContext.MANAGEMENT, EdrCacheApiV4Controller.class, new JerseyJsonLdInterceptor(jsonLd, typeManager, JSON_LD, MANAGEMENT_SCOPE_V4));
+        }
 
-        webService.registerResource(ApiContext.MANAGEMENT, new EdrCacheApiV5Controller(edrStore, mgmtApiTransformerRegistry, monitor, edrService,
-                contractNegotiationService, participantContextService, authorizationService, profileService));
-        webService.registerDynamicResource(ApiContext.MANAGEMENT, EdrCacheApiV5Controller.class, new JerseyJsonLdInterceptor(jsonLd, typeManager, JSON_LD, MANAGEMENT_SCOPE_V4));
+        if (authorizationService != null) {
+            authorizationService.addLookupFunction(EndpointDataReferenceEntry.class, this::findEdrEntry);
+            webService.registerResource(ApiContext.MANAGEMENT, new EdrCacheApiV5Controller(edrStore, mgmtApiTransformerRegistry, monitor, edrService,
+                    contractNegotiationService, participantContextService, authorizationService, profileService));
+            webService.registerDynamicResource(ApiContext.MANAGEMENT, EdrCacheApiV5Controller.class, new JerseyJsonLdInterceptor(jsonLd, typeManager, JSON_LD, MANAGEMENT_SCOPE_V4));
+        }
     }
 
     private ParticipantResource findEdrEntry(String participantContextId, String transferProcessId) {

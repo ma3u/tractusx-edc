@@ -39,6 +39,7 @@ import org.eclipse.edc.spi.result.Result;
 import org.eclipse.edc.spi.result.ServiceResult;
 import org.eclipse.edc.transform.spi.TypeTransformerRegistry;
 import org.eclipse.edc.web.spi.exception.InvalidRequestException;
+import org.eclipse.edc.web.spi.exception.ObjectNotFoundException;
 import org.eclipse.edc.web.spi.exception.ValidationFailureException;
 import org.eclipse.tractusx.edc.edr.spi.service.EdrService;
 import org.eclipse.tractusx.edc.edr.spi.store.EndpointDataReferenceStore;
@@ -58,8 +59,9 @@ import static org.eclipse.tractusx.edc.edr.spi.types.RefreshMode.FORCE_REFRESH;
 import static org.eclipse.tractusx.edc.edr.spi.types.RefreshMode.NO_REFRESH;
 
 /**
- * EDR API operations, scoped to a participant context: every operation is authorized against the participant context
- * of the caller, and EDR entries are only visible to the participant context that owns the transfer process.
+ * EDR API operations, scoped to a participant context: EDR entries are only visible to the participant context that owns
+ * the transfer process. If an {@link AuthorizationService} is given (Management API v5), every operation is also authorized
+ * against the participant context of the caller.
  */
 public class BaseEdrCacheApiController {
 
@@ -168,12 +170,24 @@ public class BaseEdrCacheApiController {
                 .orElseThrow(f -> new EdcException(f.getFailureDetail()));
     }
 
+    // without an AuthorizationService (single participant runtime, Management API v4) the management API authentication
+    // is the only check, the participant context is the runtime's own one
     private void authorizeParticipantContext(String participantContextId, SecurityContext securityContext) {
+        if (authorizationService == null) {
+            return;
+        }
         authorizationService.authorize(securityContext, participantContextId, participantContextId, ParticipantContext.class)
                 .orElseThrow(exceptionMapper(ParticipantContext.class, participantContextId));
     }
 
     private void authorizeEdrEntry(String participantContextId, String transferProcessId, SecurityContext securityContext) {
+        if (authorizationService == null) {
+            var entry = edrStore.findById(transferProcessId);
+            if (entry == null || !participantContextId.equals(entry.getParticipantContextId())) {
+                throw new ObjectNotFoundException(EndpointDataReferenceEntry.class, transferProcessId);
+            }
+            return;
+        }
         authorizationService.authorize(securityContext, participantContextId, transferProcessId, EndpointDataReferenceEntry.class)
                 .orElseThrow(exceptionMapper(EndpointDataReferenceEntry.class, transferProcessId));
     }

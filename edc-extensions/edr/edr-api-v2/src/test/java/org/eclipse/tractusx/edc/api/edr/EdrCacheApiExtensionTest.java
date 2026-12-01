@@ -22,12 +22,14 @@ package org.eclipse.tractusx.edc.api.edr;
 
 import org.eclipse.edc.api.auth.spi.AuthorizationService;
 import org.eclipse.edc.junit.extensions.DependencyInjectionExtension;
+import org.eclipse.edc.participantcontext.single.spi.SingleParticipantContextSupplier;
 import org.eclipse.edc.participantcontext.spi.types.ParticipantResource;
 import org.eclipse.edc.spi.system.ServiceExtensionContext;
 import org.eclipse.edc.transform.spi.TypeTransformerRegistry;
 import org.eclipse.edc.web.spi.WebService;
 import org.eclipse.edc.web.spi.configuration.ApiContext;
 import org.eclipse.tractusx.edc.api.edr.transform.JsonObjectFromEndpointDataReferenceEntryTransformer;
+import org.eclipse.tractusx.edc.api.edr.v4.EdrCacheApiV4Controller;
 import org.eclipse.tractusx.edc.api.edr.v5.EdrCacheApiV5Controller;
 import org.eclipse.tractusx.edc.edr.spi.store.EndpointDataReferenceStore;
 import org.eclipse.tractusx.edc.edr.spi.types.EndpointDataReferenceEntry;
@@ -64,8 +66,11 @@ class EdrCacheApiExtensionTest {
 
     @Test
     void initialize_shouldRegisterControllers(EdrCacheApiExtension extension, ServiceExtensionContext context) {
+        context.registerService(SingleParticipantContextSupplier.class, mock());
+
         extension.initialize(context);
 
+        verify(webService).registerResource(eq(ApiContext.MANAGEMENT), isA(EdrCacheApiV4Controller.class));
         verify(webService).registerResource(eq(ApiContext.MANAGEMENT), isA(EdrCacheApiV5Controller.class));
     }
 
