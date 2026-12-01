@@ -41,10 +41,10 @@ import java.util.stream.Collectors;
 
 import static java.lang.String.format;
 import static org.eclipse.edc.policy.model.Operator.EQ;
-import static org.eclipse.edc.policy.model.Operator.IN;
 import static org.eclipse.edc.policy.model.Operator.IS_ALL_OF;
 import static org.eclipse.edc.policy.model.Operator.IS_ANY_OF;
 import static org.eclipse.edc.policy.model.Operator.IS_NONE_OF;
+import static org.eclipse.edc.policy.model.Operator.IS_PART_OF;
 import static org.eclipse.edc.policy.model.Operator.NEQ;
 import static org.eclipse.tractusx.edc.edr.spi.CoreConstants.TX_NAMESPACE;
 import static org.eclipse.tractusx.edc.spi.identity.mapper.BdrsConstants.DID_PREFIX;
@@ -73,7 +73,7 @@ import static org.eclipse.tractusx.edc.spi.identity.mapper.BdrsConstants.DID_PRE
  * <ul>
  *     <li>{@link Operator#EQ}: must be exactly in - and only in - that particular group or set of groups</li>
  *     <li>{@link Operator#NEQ}: must not be in a particular group or set of groups</li>
- *     <li>{@link Operator#IN}: must be in <em>any</em> of the specified groups</li>
+ *     <li>{@link Operator#IS_PART_OF}: must be in <em>any</em> of the specified groups</li>
  *     <li>{@link Operator#IS_ALL_OF}: must be in <em>all</em> of the specified groups</li>
  *     <li>{@link Operator#IS_ANY_OF}: must be in <em>any</em> of the specified groups</li>
  *     <li>{@link Operator#IS_NONE_OF}: must <em>not</em> be in any of the specified groups</li>
@@ -87,7 +87,7 @@ import static org.eclipse.tractusx.edc.spi.identity.mapper.BdrsConstants.DID_PRE
 public class BusinessPartnerGroupLegacyFunction<C extends ParticipantAgentPolicyContext> implements AtomicConstraintRuleFunction<Permission, C> {
 
     public static final String BUSINESS_PARTNER_CONSTRAINT_KEY = TX_NAMESPACE + "BusinessPartnerGroup";
-    private static final List<Operator> ALLOWED_OPERATORS = List.of(EQ, NEQ, IN, IS_ALL_OF, IS_ANY_OF, IS_NONE_OF);
+    private static final List<Operator> ALLOWED_OPERATORS = List.of(EQ, NEQ, IS_PART_OF, IS_ALL_OF, IS_ANY_OF, IS_NONE_OF);
     private static final Map<Operator, Function<BpnGroupHolder, Boolean>> OPERATOR_EVALUATOR_MAP = new HashMap<>();
     private final BusinessPartnerStore store;
     private BdrsClient bdrsClient;
@@ -99,7 +99,7 @@ public class BusinessPartnerGroupLegacyFunction<C extends ParticipantAgentPolicy
         this.monitor = monitor.withPrefix(getClass().getSimpleName());
         OPERATOR_EVALUATOR_MAP.put(EQ, this::evaluateEquals);
         OPERATOR_EVALUATOR_MAP.put(NEQ, this::evaluateNotEquals);
-        OPERATOR_EVALUATOR_MAP.put(IN, this::evaluateIsAnyOf);
+        OPERATOR_EVALUATOR_MAP.put(IS_PART_OF, this::evaluateIsAnyOf);
         OPERATOR_EVALUATOR_MAP.put(IS_ALL_OF, this::evaluateIsAllOf);
         OPERATOR_EVALUATOR_MAP.put(IS_ANY_OF, this::evaluateIsAnyOf);
         OPERATOR_EVALUATOR_MAP.put(IS_NONE_OF, this::evaluateIsNoneOf);

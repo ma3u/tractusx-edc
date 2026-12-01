@@ -25,7 +25,6 @@ import org.eclipse.edc.connector.controlplane.contract.spi.policy.ContractNegoti
 import org.eclipse.edc.connector.controlplane.contract.spi.policy.TransferProcessPolicyContext;
 import org.eclipse.edc.connector.policy.monitor.spi.PolicyMonitorContext;
 import org.eclipse.edc.policy.engine.spi.PolicyEngine;
-import org.eclipse.edc.policy.engine.spi.RuleBindingRegistry;
 import org.eclipse.edc.policy.model.Duty;
 import org.eclipse.edc.policy.model.Permission;
 import org.eclipse.edc.policy.model.Prohibition;
@@ -76,17 +75,14 @@ import static org.eclipse.edc.connector.api.management.schema.ManagementApiSchem
 import static org.eclipse.edc.connector.controlplane.policy.spi.PolicyDefinition.EDC_POLICY_DEFINITION_TYPE;
 import static org.eclipse.edc.connector.controlplane.policy.spi.PolicyDefinition.EDC_POLICY_DEFINITION_TYPE_TERM;
 import static org.eclipse.edc.connector.policy.monitor.spi.PolicyMonitorContext.POLICY_MONITOR_SCOPE;
-import static org.eclipse.edc.policy.model.OdrlNamespace.ODRL_SCHEMA;
+import static org.eclipse.edc.jsonld.spi.PropertyAndTypeNames.ODRL_SCHEMA;
 import static org.eclipse.tractusx.edc.edr.spi.CoreConstants.CX_POLICY_2025_09_NS;
 import static org.eclipse.tractusx.edc.policy.cx.affiliates.AffiliatesBpnlProhibitionConstraintFunction.AFFILIATES_BPNL;
 import static org.eclipse.tractusx.edc.policy.cx.affiliates.AffiliatesRegionProhibitionConstraintFunction.AFFILIATES_REGION;
 import static org.eclipse.tractusx.edc.policy.cx.businesspartner.BusinessPartnerGroupConstraintFunction.BUSINESS_PARTNER_GROUP;
 import static org.eclipse.tractusx.edc.policy.cx.businesspartner.BusinessPartnerNumberConstraintFunction.BUSINESS_PARTNER_NUMBER;
-import static org.eclipse.tractusx.edc.policy.cx.common.PolicyScopes.CATALOG_REQUEST_SCOPE;
 import static org.eclipse.tractusx.edc.policy.cx.common.PolicyScopes.CATALOG_SCOPE;
-import static org.eclipse.tractusx.edc.policy.cx.common.PolicyScopes.NEGOTIATION_REQUEST_SCOPE;
 import static org.eclipse.tractusx.edc.policy.cx.common.PolicyScopes.NEGOTIATION_SCOPE;
-import static org.eclipse.tractusx.edc.policy.cx.common.PolicyScopes.TRANSFER_PROCESS_REQUEST_SCOPE;
 import static org.eclipse.tractusx.edc.policy.cx.common.PolicyScopes.TRANSFER_PROCESS_SCOPE;
 import static org.eclipse.tractusx.edc.policy.cx.confidentialinformation.ConfidentialInformationMeasuresConstraintFunction.CONFIDENTIAL_INFORMATION_MEASURES;
 import static org.eclipse.tractusx.edc.policy.cx.confidentialinformation.ConfidentialInformationSharingConstraintFunction.CONFIDENTIAL_INFORMATION_SHARING;
@@ -120,8 +116,7 @@ import static org.eclipse.tractusx.edc.policy.cx.warranty.WarrantyDurationMonths
 public class CxPolicyExtension implements ServiceExtension {
 
     public static final String NAME = "CX Policy";
-    private static final Set<String> RULE_SCOPES = Set.of(CATALOG_REQUEST_SCOPE, NEGOTIATION_REQUEST_SCOPE,
-            TRANSFER_PROCESS_REQUEST_SCOPE, CATALOG_SCOPE, NEGOTIATION_SCOPE, TRANSFER_PROCESS_SCOPE);
+    private static final Set<String> RULE_SCOPES = Set.of(CATALOG_SCOPE, NEGOTIATION_SCOPE, TRANSFER_PROCESS_SCOPE);
 
     private static final String V4_POLICY_DEFINITION_TYPE = V_4_PREFIX + EDC_POLICY_DEFINITION_TYPE_TERM;
 
@@ -131,9 +126,6 @@ public class CxPolicyExtension implements ServiceExtension {
 
     @Inject
     private PolicyEngine policyEngine;
-
-    @Inject
-    private RuleBindingRegistry bindingRegistry;
 
     @Inject
     private BusinessPartnerStore store;
@@ -215,6 +207,7 @@ public class CxPolicyExtension implements ServiceExtension {
         engine.registerFunction(PolicyMonitorContext.class, Permission.class, withCxPolicyNsPrefix(DATA_USAGE_END_DATE), new DataUsageEndDateConstraintFunction<>());
         engine.registerFunction(TransferProcessPolicyContext.class, Permission.class, withCxPolicyNsPrefix(DATA_USAGE_END_DATE), new DataUsageEndDateConstraintFunction<>());
 
+        engine.registerFunction(PolicyMonitorContext.class, Permission.class, withCxPolicyNsPrefix(DATA_USAGE_END_DEFINITION), new DataUsageEndDefinitionConstraintFunction<>());
         engine.registerFunction(ContractNegotiationPolicyContext.class, Permission.class, withCxPolicyNsPrefix(DATA_USAGE_END_DEFINITION), new DataUsageEndDefinitionConstraintFunction<>());
         engine.registerFunction(TransferProcessPolicyContext.class, Permission.class, withCxPolicyNsPrefix(DATA_USAGE_END_DEFINITION), new DataUsageEndDefinitionConstraintFunction<>());
 
@@ -282,8 +275,15 @@ public class CxPolicyExtension implements ServiceExtension {
                 withCxPolicyNsPrefix(CONFIDENTIAL_INFORMATION_SHARING), new ConfidentialInformationSharingConstraintFunction<>());
     }
 
-    public static void registerBindings(RuleBindingRegistry registry) {
-        registry.dynamicBind(s -> {
+    /**
+     * Binds the Catena-X actions and left operands to the policy scopes they are evaluated in. EDC rejects policies
+     * whose actions or left operands are not bound to any scope, and filters out rules and constraints that are not
+     * bound to the scope being evaluated.
+     *
+     * @param engine the policy engine, which holds the rule bindings
+     */
+    public static void registerBindings(PolicyEngine engine) {
+        engine.dynamicScopeBinder(s -> {
             if (Stream.of(FRAMEWORK_AGREEMENT_LITERAL, DISMANTLER_LITERAL, MEMBERSHIP_LITERAL)
                     .anyMatch(postfix -> s.startsWith(CX_POLICY_2025_09_NS + postfix))) {
                 return RULE_SCOPES;
@@ -291,17 +291,17 @@ public class CxPolicyExtension implements ServiceExtension {
             return Set.of();
         });
 
-        registry.bind(ODRL_SCHEMA + "use", CATALOG_SCOPE);
-        registry.bind(ODRL_SCHEMA + "use", NEGOTIATION_SCOPE);
-        registry.bind(ODRL_SCHEMA + "use", TRANSFER_PROCESS_SCOPE);
+        engine.bindScope(ODRL_SCHEMA + "use", CATALOG_SCOPE);
+        engine.bindScope(ODRL_SCHEMA + "use", NEGOTIATION_SCOPE);
+        engine.bindScope(ODRL_SCHEMA + "use", TRANSFER_PROCESS_SCOPE);
 
-        registry.bind(withCxPolicyNsPrefix("access"), CATALOG_SCOPE);
-        registry.bind(withCxPolicyNsPrefix("access"), NEGOTIATION_SCOPE);
-        registry.bind(withCxPolicyNsPrefix("access"), TRANSFER_PROCESS_SCOPE);
+        engine.bindScope(withCxPolicyNsPrefix("access"), CATALOG_SCOPE);
+        engine.bindScope(withCxPolicyNsPrefix("access"), NEGOTIATION_SCOPE);
+        engine.bindScope(withCxPolicyNsPrefix("access"), TRANSFER_PROCESS_SCOPE);
 
-        registry.bind(withCxPolicyNsPrefix(USAGE_PURPOSE), CATALOG_SCOPE);
-        registry.bind(withCxPolicyNsPrefix(USAGE_PURPOSE), NEGOTIATION_SCOPE);
-        registry.bind(withCxPolicyNsPrefix(USAGE_PURPOSE), TRANSFER_PROCESS_SCOPE);
+        engine.bindScope(withCxPolicyNsPrefix(USAGE_PURPOSE), CATALOG_SCOPE);
+        engine.bindScope(withCxPolicyNsPrefix(USAGE_PURPOSE), NEGOTIATION_SCOPE);
+        engine.bindScope(withCxPolicyNsPrefix(USAGE_PURPOSE), TRANSFER_PROCESS_SCOPE);
 
         var namesInCatalogScope = Set.of(
                 withCxPolicyNsPrefix(USAGE_PURPOSE),
@@ -309,7 +309,7 @@ public class CxPolicyExtension implements ServiceExtension {
                 withCxPolicyNsPrefix(BUSINESS_PARTNER_GROUP),
                 withCxPolicyNsPrefix(BUSINESS_PARTNER_NUMBER)
         );
-        registerBindingSet(registry, namesInCatalogScope, CATALOG_SCOPE);
+        registerBindingSet(engine, namesInCatalogScope, CATALOG_SCOPE);
 
         var namesInNegotiationScope = Set.of(
                 withCxPolicyNsPrefix(USAGE_PURPOSE),
@@ -331,7 +331,7 @@ public class CxPolicyExtension implements ServiceExtension {
                 withCxPolicyNsPrefix(CONFIDENTIAL_INFORMATION_MEASURES),
                 withCxPolicyNsPrefix(CONFIDENTIAL_INFORMATION_SHARING)
         );
-        registerBindingSet(registry, namesInNegotiationScope, NEGOTIATION_SCOPE);
+        registerBindingSet(engine, namesInNegotiationScope, NEGOTIATION_SCOPE);
 
         var namesInTransferProcessScope = Set.of(
                 withCxPolicyNsPrefix(USAGE_PURPOSE),
@@ -355,7 +355,7 @@ public class CxPolicyExtension implements ServiceExtension {
                 withCxPolicyNsPrefix(WARRANTY_DURATION_MONTHS),
                 withCxPolicyNsPrefix(USAGE_RESTRICTION)
         );
-        registerBindingSet(registry, namesInTransferProcessScope, TRANSFER_PROCESS_SCOPE);
+        registerBindingSet(engine, namesInTransferProcessScope, TRANSFER_PROCESS_SCOPE);
 
         var namesInPolicyMonitorScope = Set.of(
                 withCxPolicyNsPrefix(DATA_USAGE_END_DATE),
@@ -364,11 +364,11 @@ public class CxPolicyExtension implements ServiceExtension {
                 withCxPolicyNsPrefix(DATA_PROVISIONING_END_DURATION_DAYS),
                 withCxPolicyNsPrefix(DATA_PROVISIONING_END_DATE)
         );
-        registerBindingSet(registry, namesInPolicyMonitorScope, POLICY_MONITOR_SCOPE);
+        registerBindingSet(engine, namesInPolicyMonitorScope, POLICY_MONITOR_SCOPE);
     }
 
-    private static void registerBindingSet(RuleBindingRegistry registry, Set<String> names, String scope) {
-        names.forEach(name -> registry.bind(name, scope));
+    private static void registerBindingSet(PolicyEngine engine, Set<String> names, String scope) {
+        names.forEach(name -> engine.bindScope(name, scope));
     }
 
     @Override
@@ -385,6 +385,6 @@ public class CxPolicyExtension implements ServiceExtension {
     @Override
     public void initialize(ServiceExtensionContext context) {
         registerFunctions(policyEngine);
-        registerBindings(bindingRegistry);
+        registerBindings(policyEngine);
     }
 }

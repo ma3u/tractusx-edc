@@ -48,6 +48,7 @@ dependencies {
     implementation(libs.edc.lib.validator)
 
     testImplementation(libs.edc.junit)
+    testImplementation(libs.edc.lib.controlplane.v1)
     testFixturesImplementation(libs.edc.junit)
     testFixturesImplementation(libs.edc.spi.jsonld)
 }
