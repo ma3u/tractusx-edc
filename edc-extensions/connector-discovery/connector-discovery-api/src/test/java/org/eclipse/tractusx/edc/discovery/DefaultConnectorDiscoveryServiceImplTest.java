@@ -20,7 +20,6 @@
 
 package org.eclipse.tractusx.edc.discovery;
 
-import tools.jackson.databind.ObjectMapper;
 import jakarta.json.Json;
 import jakarta.json.JsonObject;
 import jakarta.json.JsonObjectBuilder;
@@ -48,6 +47,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.ArgumentsProvider;
 import org.junit.jupiter.params.provider.ArgumentsSource;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
 import java.time.Clock;
@@ -74,8 +76,9 @@ import static org.mockito.Mockito.when;
 public class DefaultConnectorDiscoveryServiceImplTest {
 
     private final DidResolverRegistry didResolver = mock();
-    private final ObjectMapper mapper = new ObjectMapper().configure(
-            tools.jackson.databind.DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+    private final ObjectMapper mapper = JsonMapper.builder()
+            .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false)
+            .build();
     private final EdcHttpClient httpClient = mock();
     private final Clock clock = Clock.systemUTC();
     private final Monitor monitor = mock();

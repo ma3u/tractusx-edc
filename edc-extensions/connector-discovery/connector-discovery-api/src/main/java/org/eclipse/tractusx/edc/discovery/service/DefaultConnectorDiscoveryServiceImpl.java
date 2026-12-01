@@ -20,7 +20,6 @@
 
 package org.eclipse.tractusx.edc.discovery.service;
 
-import tools.jackson.databind.ObjectMapper;
 import okhttp3.Response;
 import org.eclipse.edc.http.spi.EdcHttpClient;
 import org.eclipse.edc.iam.did.spi.resolution.DidResolverRegistry;
@@ -29,6 +28,7 @@ import org.eclipse.edc.protocol.spi.ProtocolVersion;
 import org.eclipse.edc.spi.monitor.Monitor;
 import org.eclipse.edc.web.spi.exception.InvalidRequestException;
 import org.eclipse.tractusx.edc.discovery.spi.CacheConfig;
+import tools.jackson.databind.ObjectMapper;
 
 import java.util.List;
 

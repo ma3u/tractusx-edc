@@ -20,6 +20,7 @@
 
 package org.eclipse.tractusx.edc.discovery;
 
+import org.eclipse.edc.api.auth.spi.AuthorizationService;
 import org.eclipse.edc.http.spi.EdcHttpClient;
 import org.eclipse.edc.iam.did.spi.resolution.DidResolverRegistry;
 import org.eclipse.edc.jsonld.spi.JsonLd;
@@ -37,8 +38,8 @@ import org.eclipse.edc.web.jersey.providers.jsonld.JerseyJsonLdInterceptor;
 import org.eclipse.edc.web.spi.WebService;
 import org.eclipse.edc.web.spi.configuration.ApiContext;
 import org.eclipse.tractusx.edc.discovery.api.ConnectorDiscoveryController;
-import org.eclipse.tractusx.edc.discovery.api.v3.ConnectorDiscoveryV3Controller;
-import org.eclipse.tractusx.edc.discovery.api.v4alpha.ConnectorDiscoveryV4AlphaController;
+import org.eclipse.tractusx.edc.discovery.api.v4.ConnectorDiscoveryV4Controller;
+import org.eclipse.tractusx.edc.discovery.api.v5.ConnectorDiscoveryV5Controller;
 import org.eclipse.tractusx.edc.discovery.service.DefaultConnectorDiscoveryServiceImpl;
 import org.eclipse.tractusx.edc.discovery.spi.CacheConfig;
 import org.eclipse.tractusx.edc.discovery.spi.ConnectorDiscoveryRequest;
@@ -51,6 +52,7 @@ import org.eclipse.tractusx.edc.discovery.validators.ConnectorParamsDiscoveryReq
 
 import java.time.Clock;
 
+import static org.eclipse.edc.api.management.ManagementApi.MANAGEMENT_SCOPE;
 import static org.eclipse.edc.spi.constants.CoreConstants.JSON_LD;
 import static org.eclipse.tractusx.edc.discovery.ConnectorDiscoveryExtension.NAME;
 
@@ -88,6 +90,8 @@ public class ConnectorDiscoveryExtension implements ServiceExtension {
     private Clock clock;
     @Inject
     private Monitor monitor;
+    @Inject
+    private AuthorizationService authorizationService;
 
     @Setting(description = "Expiry time for caching protocol version information in milliseconds",
              key = TX_EDC_CONNECTOR_DISCOVERY_CACHE_EXPIRY, defaultValue = DEFAULT_CACHE_EXPIRY_MS)
@@ -106,18 +110,15 @@ public class ConnectorDiscoveryExtension implements ServiceExtension {
         var connectorDiscoveryController = new ConnectorDiscoveryController(
                 connectorDiscoveryService, managementTypeTransformerRegistry, validatorRegistry, monitor);
 
-        webService.registerResource(ApiContext.MANAGEMENT,
-                new ConnectorDiscoveryV4AlphaController(connectorDiscoveryController, monitor));
-        webService.registerDynamicResource(
-                ApiContext.MANAGEMENT, ConnectorDiscoveryV4AlphaController.class,
-                new JerseyJsonLdInterceptor(jsonLd, typeManager, JSON_LD, "MANAGEMENT_API"));
+        // EDC 1.0 removed the Management API v3: the v3 endpoints are offered as v4 (same contract) and as participant
+        // context scoped v5 endpoints
+        webService.registerResource(ApiContext.MANAGEMENT, new ConnectorDiscoveryV4Controller(connectorDiscoveryController));
+        webService.registerDynamicResource(ApiContext.MANAGEMENT, ConnectorDiscoveryV4Controller.class,
+                new JerseyJsonLdInterceptor(jsonLd, typeManager, JSON_LD, MANAGEMENT_SCOPE));
 
-        webService.registerResource(ApiContext.MANAGEMENT,
-                new ConnectorDiscoveryV3Controller(connectorDiscoveryController));
-        webService.registerDynamicResource(
-                ApiContext.MANAGEMENT, ConnectorDiscoveryV3Controller.class,
-                new JerseyJsonLdInterceptor(jsonLd, typeManager, JSON_LD, "MANAGEMENT_API"));
-
+        webService.registerResource(ApiContext.MANAGEMENT, new ConnectorDiscoveryV5Controller(connectorDiscoveryController, authorizationService));
+        webService.registerDynamicResource(ApiContext.MANAGEMENT, ConnectorDiscoveryV5Controller.class,
+                new JerseyJsonLdInterceptor(jsonLd, typeManager, JSON_LD, MANAGEMENT_SCOPE));
     }
 
     @Provider(isDefault = true)

@@ -42,6 +42,7 @@ dependencies {
     implementation(libs.edc.boot)
     implementation(libs.edc.api.core)
     implementation(libs.edc.api.management.config)
+    implementation(libs.edc.lib.management.api)
     implementation(libs.jakarta.rsApi)
 
     testImplementation(libs.edc.junit)

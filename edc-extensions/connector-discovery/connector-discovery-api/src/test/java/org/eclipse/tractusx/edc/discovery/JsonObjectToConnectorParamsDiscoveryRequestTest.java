@@ -90,7 +90,6 @@ class JsonObjectToConnectorParamsDiscoveryRequestTest {
                         DISCOVERY_PARAMS_REQUEST_COUNTER_PARTY_ADDRESS_ATTRIBUTE));
     }
 
-
     @Test
     void testTransformMissingAddressAttribute() {
         var jsonObject = Json.createObjectBuilder()
