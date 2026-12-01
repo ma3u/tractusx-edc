@@ -89,9 +89,9 @@ class BusinessPartnerNumberPermissionFunctionTest {
     void testValidationForMultipleParticipants() {
         when(participantAgent.getIdentity()).thenReturn("quazz");
 
-        assertThat(validation.evaluate(Operator.IN, List.of("foo", "bar"), unusedPermission, policyContext)).isFalse();
-        assertThat(validation.evaluate(Operator.IN, List.of(1, "foo"), unusedPermission, policyContext)).isFalse();
-        assertThat(validation.evaluate(Operator.IN, List.of("bar", "bar"), unusedPermission, policyContext)).isFalse();
+        assertThat(validation.evaluate(Operator.IS_PART_OF, List.of("foo", "bar"), unusedPermission, policyContext)).isFalse();
+        assertThat(validation.evaluate(Operator.IS_PART_OF, List.of(1, "foo"), unusedPermission, policyContext)).isFalse();
+        assertThat(validation.evaluate(Operator.IS_PART_OF, List.of("bar", "bar"), unusedPermission, policyContext)).isFalse();
     }
 
     @Test

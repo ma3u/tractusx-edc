@@ -25,7 +25,6 @@ import org.eclipse.edc.connector.controlplane.contract.spi.policy.TransferProces
 import org.eclipse.edc.policy.engine.spi.AtomicConstraintRuleFunction;
 import org.eclipse.edc.policy.engine.spi.PolicyContext;
 import org.eclipse.edc.policy.engine.spi.PolicyEngine;
-import org.eclipse.edc.policy.engine.spi.RuleBindingRegistry;
 import org.eclipse.edc.policy.model.Permission;
 import org.eclipse.edc.runtime.metamodel.annotation.Extension;
 import org.eclipse.edc.runtime.metamodel.annotation.Inject;
@@ -38,7 +37,7 @@ import org.eclipse.tractusx.edc.validation.businesspartner.spi.store.BusinessPar
 import static org.eclipse.edc.connector.controlplane.catalog.spi.policy.CatalogPolicyContext.CATALOG_SCOPE;
 import static org.eclipse.edc.connector.controlplane.contract.spi.policy.ContractNegotiationPolicyContext.NEGOTIATION_SCOPE;
 import static org.eclipse.edc.connector.controlplane.contract.spi.policy.TransferProcessPolicyContext.TRANSFER_SCOPE;
-import static org.eclipse.edc.policy.model.OdrlNamespace.ODRL_SCHEMA;
+import static org.eclipse.edc.jsonld.spi.PropertyAndTypeNames.ODRL_SCHEMA;
 import static org.eclipse.tractusx.edc.validation.businesspartner.functions.BusinessPartnerGroupLegacyFunction.BUSINESS_PARTNER_CONSTRAINT_KEY;
 
 /**
@@ -68,8 +67,6 @@ public class BusinessPartnerValidationExtension implements ServiceExtension {
     private static final String USE = "USE";
 
     @Inject
-    private RuleBindingRegistry ruleBindingRegistry;
-    @Inject
     private PolicyEngine policyEngine;
     @Inject
     private BusinessPartnerStore store;
@@ -85,9 +82,9 @@ public class BusinessPartnerValidationExtension implements ServiceExtension {
     }
 
     private <C extends PolicyContext> void bindToLegacyScope(String scope, Class<C> contextType, AtomicConstraintRuleFunction<Permission, C> function) {
-        ruleBindingRegistry.bind(USE, scope);
-        ruleBindingRegistry.bind(ODRL_SCHEMA + "use", scope);
-        ruleBindingRegistry.bind(BUSINESS_PARTNER_CONSTRAINT_KEY, scope);
+        policyEngine.bindScope(USE, scope);
+        policyEngine.bindScope(ODRL_SCHEMA + "use", scope);
+        policyEngine.bindScope(BUSINESS_PARTNER_CONSTRAINT_KEY, scope);
 
         policyEngine.registerFunction(contextType, Permission.class, BUSINESS_PARTNER_CONSTRAINT_KEY, function);
     }

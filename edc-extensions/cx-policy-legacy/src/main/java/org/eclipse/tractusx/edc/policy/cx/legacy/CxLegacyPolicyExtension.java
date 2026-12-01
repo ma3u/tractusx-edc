@@ -22,7 +22,6 @@ package org.eclipse.tractusx.edc.policy.cx.legacy;
 import org.eclipse.edc.connector.controlplane.contract.spi.policy.ContractNegotiationPolicyContext;
 import org.eclipse.edc.connector.controlplane.contract.spi.policy.TransferProcessPolicyContext;
 import org.eclipse.edc.policy.engine.spi.PolicyEngine;
-import org.eclipse.edc.policy.engine.spi.RuleBindingRegistry;
 import org.eclipse.edc.policy.model.Permission;
 import org.eclipse.edc.runtime.metamodel.annotation.Extension;
 import org.eclipse.edc.runtime.metamodel.annotation.Inject;
@@ -37,13 +36,10 @@ import org.eclipse.tractusx.edc.policy.cx.legacy.usage.UsagePurposeConstraintFun
 import java.util.Set;
 import java.util.stream.Stream;
 
-import static org.eclipse.edc.policy.model.OdrlNamespace.ODRL_SCHEMA;
+import static org.eclipse.edc.jsonld.spi.PropertyAndTypeNames.ODRL_SCHEMA;
 import static org.eclipse.tractusx.edc.edr.spi.CoreConstants.CX_POLICY_NS;
-import static org.eclipse.tractusx.edc.policy.cx.legacy.common.PolicyScopes.CATALOG_REQUEST_SCOPE;
 import static org.eclipse.tractusx.edc.policy.cx.legacy.common.PolicyScopes.CATALOG_SCOPE;
-import static org.eclipse.tractusx.edc.policy.cx.legacy.common.PolicyScopes.NEGOTIATION_REQUEST_SCOPE;
 import static org.eclipse.tractusx.edc.policy.cx.legacy.common.PolicyScopes.NEGOTIATION_SCOPE;
-import static org.eclipse.tractusx.edc.policy.cx.legacy.common.PolicyScopes.TRANSFER_PROCESS_REQUEST_SCOPE;
 import static org.eclipse.tractusx.edc.policy.cx.legacy.common.PolicyScopes.TRANSFER_PROCESS_SCOPE;
 import static org.eclipse.tractusx.edc.policy.cx.legacy.contractreference.ContractReferenceConstraintFunction.CONTRACT_REFERENCE;
 import static org.eclipse.tractusx.edc.policy.cx.legacy.usage.UsagePurposeConstraintFunction.USAGE_PURPOSE;
@@ -56,14 +52,10 @@ import static org.eclipse.tractusx.edc.policy.cx.legacy.usage.UsagePurposeConstr
 public class CxLegacyPolicyExtension implements ServiceExtension {
 
     public static final String NAME = "CX Legacy Policy";
-    private static final Set<String> RULE_SCOPES = Set.of(CATALOG_REQUEST_SCOPE, NEGOTIATION_REQUEST_SCOPE,
-            TRANSFER_PROCESS_REQUEST_SCOPE, CATALOG_SCOPE, NEGOTIATION_SCOPE, TRANSFER_PROCESS_SCOPE);
+    private static final Set<String> RULE_SCOPES = Set.of(CATALOG_SCOPE, NEGOTIATION_SCOPE, TRANSFER_PROCESS_SCOPE);
 
     @Inject
     private PolicyEngine policyEngine;
-
-    @Inject
-    private RuleBindingRegistry bindingRegistry;
 
     public static void registerFunctions(PolicyEngine engine) {
         engine.registerFunction(ContractNegotiationPolicyContext.class, Permission.class, new DismantlerCredentialConstraintFunction<>());
@@ -82,8 +74,8 @@ public class CxLegacyPolicyExtension implements ServiceExtension {
         engine.registerFunction(TransferProcessPolicyContext.class, Permission.class, CX_POLICY_NS + CONTRACT_REFERENCE, new ContractReferenceConstraintFunction<>());
     }
 
-    public static void registerBindings(RuleBindingRegistry registry) {
-        registry.dynamicBind(s -> {
+    public static void registerBindings(PolicyEngine engine) {
+        engine.dynamicScopeBinder(s -> {
             if (Stream.of(FrameworkAgreementConstraintFunction.FRAMEWORK_AGREEMENT_LITERAL, DismantlerCredentialConstraintFunction.DISMANTLER_LITERAL, MembershipCredentialConstraintFunction.MEMBERSHIP_LITERAL)
                     .anyMatch(postfix -> s.startsWith(CX_POLICY_NS + postfix))) {
                 return RULE_SCOPES;
@@ -91,14 +83,14 @@ public class CxLegacyPolicyExtension implements ServiceExtension {
             return Set.of();
         });
 
-        registry.bind(ODRL_SCHEMA + "use", NEGOTIATION_SCOPE);
-        registry.bind(ODRL_SCHEMA + "use", TRANSFER_PROCESS_SCOPE);
+        engine.bindScope(ODRL_SCHEMA + "use", NEGOTIATION_SCOPE);
+        engine.bindScope(ODRL_SCHEMA + "use", TRANSFER_PROCESS_SCOPE);
 
-        registry.bind(CX_POLICY_NS + USAGE_PURPOSE, NEGOTIATION_SCOPE);
-        registry.bind(CX_POLICY_NS + USAGE_PURPOSE, TRANSFER_PROCESS_SCOPE);
+        engine.bindScope(CX_POLICY_NS + USAGE_PURPOSE, NEGOTIATION_SCOPE);
+        engine.bindScope(CX_POLICY_NS + USAGE_PURPOSE, TRANSFER_PROCESS_SCOPE);
 
-        registry.bind(CX_POLICY_NS + CONTRACT_REFERENCE, NEGOTIATION_SCOPE);
-        registry.bind(CX_POLICY_NS + CONTRACT_REFERENCE, TRANSFER_PROCESS_SCOPE);
+        engine.bindScope(CX_POLICY_NS + CONTRACT_REFERENCE, NEGOTIATION_SCOPE);
+        engine.bindScope(CX_POLICY_NS + CONTRACT_REFERENCE, TRANSFER_PROCESS_SCOPE);
     }
 
     @Override
@@ -109,6 +101,6 @@ public class CxLegacyPolicyExtension implements ServiceExtension {
     @Override
     public void initialize(ServiceExtensionContext context) {
         registerFunctions(policyEngine);
-        registerBindings(bindingRegistry);
+        registerBindings(policyEngine);
     }
 }

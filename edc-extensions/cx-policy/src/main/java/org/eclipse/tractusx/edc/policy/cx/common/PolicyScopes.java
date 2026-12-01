@@ -21,12 +21,12 @@ package org.eclipse.tractusx.edc.policy.cx.common;
 
 /**
  * Defines standard EDC policy scopes.
+ * <p>
+ * EDC 1.0 no longer evaluates policies in the request scopes ({@code request.catalog},
+ * {@code request.contract.negotiation}, {@code request.transfer.process}): the DCP scopes of a request are
+ * extracted from the whole policy, so constraints do not need to be bound to a request scope any more.
  */
 public interface PolicyScopes {
-    String CATALOG_REQUEST_SCOPE = "request.catalog";
-    String NEGOTIATION_REQUEST_SCOPE = "request.contract.negotiation";
-    String TRANSFER_PROCESS_REQUEST_SCOPE = "request.transfer.process";
-
     String CATALOG_SCOPE = "catalog";
     String NEGOTIATION_SCOPE = "contract.negotiation";
     String TRANSFER_PROCESS_SCOPE = "transfer.process";

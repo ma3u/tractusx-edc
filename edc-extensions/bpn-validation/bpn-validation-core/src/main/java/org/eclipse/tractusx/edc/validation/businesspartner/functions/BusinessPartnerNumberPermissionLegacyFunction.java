@@ -55,7 +55,7 @@ public class BusinessPartnerNumberPermissionLegacyFunction<C extends Participant
 
     private static final List<Operator> SUPPORTED_OPERATORS = Arrays.asList(
             EQ,
-            Operator.IN,
+            Operator.IS_PART_OF,
             Operator.NEQ,
             Operator.IS_ANY_OF,
             Operator.IS_A,
@@ -98,7 +98,7 @@ public class BusinessPartnerNumberPermissionLegacyFunction<C extends Participant
                     .orElse(reportFailure(context));
             case HAS_PART -> checkStringContains(identity, rightOperand)
                     .orElse(reportFailure(context));
-            case IN, IS_A, IS_ANY_OF ->
+            case IS_PART_OF, IS_A, IS_ANY_OF ->
                     checkListContains(identity, rightOperand, operator).orElse(reportFailure(context));
             case IS_NONE_OF -> checkListContains(identity, rightOperand, operator)
                     .map(b -> !b)

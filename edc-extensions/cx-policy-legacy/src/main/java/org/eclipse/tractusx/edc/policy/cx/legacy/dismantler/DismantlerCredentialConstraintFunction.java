@@ -35,9 +35,9 @@ import java.util.List;
 import java.util.function.Predicate;
 
 import static org.eclipse.edc.policy.model.Operator.EQ;
-import static org.eclipse.edc.policy.model.Operator.IN;
 import static org.eclipse.edc.policy.model.Operator.IS_ANY_OF;
 import static org.eclipse.edc.policy.model.Operator.IS_NONE_OF;
+import static org.eclipse.edc.policy.model.Operator.IS_PART_OF;
 import static org.eclipse.edc.policy.model.Operator.NEQ;
 import static org.eclipse.tractusx.edc.edr.spi.CoreConstants.CX_CREDENTIAL_NS;
 import static org.eclipse.tractusx.edc.edr.spi.CoreConstants.CX_POLICY_NS;
@@ -129,7 +129,7 @@ public class DismantlerCredentialConstraintFunction<C extends ParticipantAgentPo
             return switch (operator) {
                 case EQ -> claimsFromCredential.equals(allowedValues);
                 case NEQ -> !claimsFromCredential.equals(allowedValues);
-                case IN ->
+                case IS_PART_OF ->
                         new HashSet<>(allowedValues).containsAll(claimsFromCredential); //IntelliJ says Hashset has better performance
                 case IS_ANY_OF -> !intersect(allowedValues, claimsFromCredential).isEmpty();
                 case IS_NONE_OF -> intersect(allowedValues, claimsFromCredential).isEmpty();
@@ -140,13 +140,13 @@ public class DismantlerCredentialConstraintFunction<C extends ParticipantAgentPo
 
     /**
      * Checks whether {@code operator} is valid in the context of {@code rightOperand}. In practice, this means that if {@code rightOperand} is a String, it checks for {@link AbstractDynamicCredentialConstraintFunction#EQUALITY_OPERATORS},
-     * and if its list type, it checks for {@code List.of(EQ, NEQ, IN, IS_ANY_OF, IS_NONE_OF)}
+     * and if its list type, it checks for {@code List.of(EQ, NEQ, IS_PART_OF, IS_ANY_OF, IS_NONE_OF)}
      */
     private boolean hasInvalidOperand(Operator operator, Object rightOperand, PolicyContext context) {
         if (rightOperand instanceof String) {
             return !checkOperator(operator, context, EQUALITY_OPERATORS);
         } else if (rightOperand instanceof Iterable<?>) {
-            return !checkOperator(operator, context, List.of(EQ, NEQ, IN, IS_ANY_OF, IS_NONE_OF));
+            return !checkOperator(operator, context, List.of(EQ, NEQ, IS_PART_OF, IS_ANY_OF, IS_NONE_OF));
         } else {
             context.reportProblem("Invalid right-operand type: expected String or List, but received: %s".formatted(rightOperand.getClass().getName()));
             return true;

@@ -35,7 +35,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.eclipse.edc.policy.model.Operator.IN;
+import static org.eclipse.edc.policy.model.Operator.IS_PART_OF;
 import static org.eclipse.tractusx.edc.edr.spi.CoreConstants.CX_POLICY_NS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -232,17 +232,17 @@ class DismantlerCredentialConstraintFunctionTest {
         @Test
         void evaluate_in_satisfied() {
             when(participantAgent.getClaims()).thenReturn(Map.of("vc", List.of(CredentialFunctions.createDismantlerCredential("Gaz", "Yugo").build())));
-            assertThat(function.evaluate(CX_POLICY_NS + "Dismantler.allowedBrands", IN, List.of("Gaz", "Moskvich", "Yugo", "Lada"), null, context)).isTrue();
+            assertThat(function.evaluate(CX_POLICY_NS + "Dismantler.allowedBrands", IS_PART_OF, List.of("Gaz", "Moskvich", "Yugo", "Lada"), null, context)).isTrue();
 
             when(participantAgent.getClaims()).thenReturn(Map.of("vc", List.of(CredentialFunctions.createDismantlerCredential("Gaz").build())));
-            assertThat(function.evaluate(CX_POLICY_NS + "Dismantler.allowedBrands", IN, List.of("Gaz"), null, context)).isTrue();
+            assertThat(function.evaluate(CX_POLICY_NS + "Dismantler.allowedBrands", IS_PART_OF, List.of("Gaz"), null, context)).isTrue();
         }
 
         @DisplayName("Brand list from credential must be FULLY CONTAINED within constraint - failure")
         @Test
         void evaluate_in_notSatisfied() {
             when(participantAgent.getClaims()).thenReturn(Map.of("vc", List.of(CredentialFunctions.createDismantlerCredential("Gaz", "Yugo").build())));
-            assertThat(function.evaluate(CX_POLICY_NS + "Dismantler.allowedBrands", IN, List.of("Gaz", "Moskvich", "Yugo", "Lada"), null, context)).isTrue();
+            assertThat(function.evaluate(CX_POLICY_NS + "Dismantler.allowedBrands", IS_PART_OF, List.of("Gaz", "Moskvich", "Yugo", "Lada"), null, context)).isTrue();
         }
 
         @DisplayName("Illegal operator when constraint contains a list value")
@@ -276,7 +276,7 @@ class DismantlerCredentialConstraintFunctionTest {
         @Test
         void evaluate_righOpInvalidType() {
             when(participantAgent.getClaims()).thenReturn(Map.of("vc", List.of(CredentialFunctions.createDismantlerCredential("Gaz", "Yugo").build())));
-            assertThat(function.evaluate(CX_POLICY_NS + "Dismantler.allowedBrands", IN, Map.of("foo", "bar"), null, context)).isFalse();
+            assertThat(function.evaluate(CX_POLICY_NS + "Dismantler.allowedBrands", IS_PART_OF, Map.of("foo", "bar"), null, context)).isFalse();
             assertThat(context.getProblems()).hasSize(1).allMatch(it -> it.startsWith("Invalid right-operand type: expected String or List, but received:"));
         }
     }
@@ -390,20 +390,20 @@ class DismantlerCredentialConstraintFunctionTest {
         @Test
         void evaluate_in_satisfied() {
             when(participantAgent.getClaims()).thenReturn(Map.of("vc", List.of(CredentialFunctions.createDismantlerCredential(brands, "vehicleRefurbish").build())));
-            assertThat(function.evaluate(CX_POLICY_NS + "Dismantler.activityType", Operator.IN, List.of("vehicleRefurbish", "vehicleDismantle"), null, context)).isTrue();
+            assertThat(function.evaluate(CX_POLICY_NS + "Dismantler.activityType", Operator.IS_PART_OF, List.of("vehicleRefurbish", "vehicleDismantle"), null, context)).isTrue();
 
             when(participantAgent.getClaims()).thenReturn(Map.of("vc", List.of(CredentialFunctions.createDismantlerCredential(brands, "vehicleDismantle").build())));
-            assertThat(function.evaluate(CX_POLICY_NS + "Dismantler.activityType", Operator.IN, List.of("vehicleDismantle"), null, context)).isTrue();
+            assertThat(function.evaluate(CX_POLICY_NS + "Dismantler.activityType", Operator.IS_PART_OF, List.of("vehicleDismantle"), null, context)).isTrue();
         }
 
         @DisplayName("Activity list from credential must be FULLY CONTAINED within constraint - failure")
         @Test
         void evaluate_in_notSatisfied() {
             when(participantAgent.getClaims()).thenReturn(Map.of("vc", List.of(CredentialFunctions.createDismantlerCredential(brands, "vehicleRefurbish", "vehicleScrap").build())));
-            assertThat(function.evaluate(CX_POLICY_NS + "Dismantler.activityType", Operator.IN, List.of("vehicleRefurbish", "vehicleDismantle"), null, context)).isFalse();
+            assertThat(function.evaluate(CX_POLICY_NS + "Dismantler.activityType", Operator.IS_PART_OF, List.of("vehicleRefurbish", "vehicleDismantle"), null, context)).isFalse();
 
             when(participantAgent.getClaims()).thenReturn(Map.of("vc", List.of(CredentialFunctions.createDismantlerCredential(brands, "vehicleScrap").build())));
-            assertThat(function.evaluate(CX_POLICY_NS + "Dismantler.activityType", Operator.IN, List.of("vehicleRefurbish", "vehicleDismantle"), null, context)).isFalse();
+            assertThat(function.evaluate(CX_POLICY_NS + "Dismantler.activityType", Operator.IS_PART_OF, List.of("vehicleRefurbish", "vehicleDismantle"), null, context)).isFalse();
 
         }
 
@@ -437,7 +437,7 @@ class DismantlerCredentialConstraintFunctionTest {
         @Test
         void evaluate_righOpInvalidType() {
             when(participantAgent.getClaims()).thenReturn(Map.of("vc", List.of(CredentialFunctions.createDismantlerCredential(brands, "vehicleDismantle").build())));
-            assertThat(function.evaluate(CX_POLICY_NS + "Dismantler.activityType", IN, Map.of("foo", "bar"), null, context)).isFalse();
+            assertThat(function.evaluate(CX_POLICY_NS + "Dismantler.activityType", IS_PART_OF, Map.of("foo", "bar"), null, context)).isFalse();
             assertThat(context.getProblems()).hasSize(1).allMatch(it -> it.startsWith("Invalid right-operand type: expected String or List, but received:"));
         }
     }

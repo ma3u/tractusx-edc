@@ -21,7 +21,6 @@ package org.eclipse.tractusx.edc.validation.businesspartner;
 
 import org.eclipse.edc.junit.extensions.DependencyInjectionExtension;
 import org.eclipse.edc.policy.engine.spi.PolicyEngine;
-import org.eclipse.edc.policy.engine.spi.RuleBindingRegistry;
 import org.eclipse.edc.policy.model.Permission;
 import org.eclipse.edc.spi.system.ServiceExtensionContext;
 import org.junit.jupiter.api.BeforeEach;
@@ -42,12 +41,10 @@ import static org.mockito.Mockito.verify;
 class BusinessPartnerNumberValidationExtensionTest {
 
     private final PolicyEngine policyEngine = mock();
-    private final RuleBindingRegistry ruleBindingRegistry = mock();
 
     @BeforeEach
     void setup(ServiceExtensionContext context) {
         context.registerService(PolicyEngine.class, policyEngine);
-        context.registerService(RuleBindingRegistry.class, ruleBindingRegistry);
     }
 
     @Test
@@ -67,12 +64,12 @@ class BusinessPartnerNumberValidationExtensionTest {
                         eq(TX_BUSINESS_PARTNER_CONSTRAINT_KEY),
                         any());
 
-        verify(ruleBindingRegistry, times(3))
-                .bind(eq(BUSINESS_PARTNER_CONSTRAINT_KEY),
+        verify(policyEngine, times(3))
+                .bindScope(eq(BUSINESS_PARTNER_CONSTRAINT_KEY),
                         anyString());
 
-        verify(ruleBindingRegistry, times(3))
-                .bind(eq(TX_BUSINESS_PARTNER_CONSTRAINT_KEY),
+        verify(policyEngine, times(3))
+                .bindScope(eq(TX_BUSINESS_PARTNER_CONSTRAINT_KEY),
                         anyString());
     }
 
