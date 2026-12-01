@@ -35,7 +35,7 @@ import org.eclipse.edc.connector.controlplane.services.spi.contractnegotiation.C
 import org.eclipse.edc.participantcontext.single.spi.SingleParticipantContextSupplier;
 import org.eclipse.edc.participantcontext.spi.service.ParticipantContextService;
 import org.eclipse.edc.participantcontext.spi.types.ParticipantContext;
-import org.eclipse.edc.protocol.spi.ParticipantProfileService;
+import org.eclipse.edc.protocol.spi.DataspaceProfileContextRegistry;
 import org.eclipse.edc.spi.monitor.Monitor;
 import org.eclipse.edc.transform.spi.TypeTransformerRegistry;
 import org.eclipse.edc.web.spi.validation.SchemaType;
@@ -65,9 +65,11 @@ public class EdrCacheApiV4Controller extends BaseEdrCacheApiController implement
                                    EdrService edrService,
                                    ContractNegotiationService contractNegotiationService,
                                    ParticipantContextService participantContextService,
-                                   ParticipantProfileService profileService,
+                                   DataspaceProfileContextRegistry profileRegistry,
                                    SingleParticipantContextSupplier participantContextSupplier) {
-        super(edrStore, transformerRegistry, monitor, edrService, contractNegotiationService, participantContextService, null, profileService);
+        super(edrStore, transformerRegistry, monitor, edrService, contractNegotiationService, participantContextService, null,
+                // a single participant runtime offers every profile it has registered
+                (participantContextId, profileId) -> profileRegistry.getProfile(profileId));
         this.participantContextSupplier = participantContextSupplier;
     }
 

@@ -69,7 +69,7 @@ public class EdrCacheApiV5Controller extends BaseEdrCacheApiController implement
                                    ParticipantContextService participantContextService,
                                    AuthorizationService authorizationService,
                                    ParticipantProfileService profileService) {
-        super(edrStore, transformerRegistry, monitor, edrService, contractNegotiationService, participantContextService, authorizationService, profileService);
+        super(edrStore, transformerRegistry, monitor, edrService, contractNegotiationService, participantContextService, authorizationService, profileService::resolve);
     }
 
     @POST

@@ -33,7 +33,7 @@ import org.eclipse.edc.participantcontext.spi.service.ParticipantContextService;
 import org.eclipse.edc.participantcontext.spi.types.ParticipantContext;
 import org.eclipse.edc.policy.model.Policy;
 import org.eclipse.edc.protocol.spi.DataspaceProfileContext;
-import org.eclipse.edc.protocol.spi.ParticipantProfileService;
+import org.eclipse.edc.protocol.spi.DataspaceProfileContextRegistry;
 import org.eclipse.edc.spi.monitor.Monitor;
 import org.eclipse.edc.spi.query.QuerySpec;
 import org.eclipse.edc.spi.result.Result;
@@ -81,7 +81,7 @@ class EdrCacheApiV4ControllerTest extends RestControllerTestBase {
     private final EdrService edrService = mock();
     private final ContractNegotiationService contractNegotiationService = mock();
     private final ParticipantContextService participantContextService = mock();
-    private final ParticipantProfileService profileService = mock();
+    private final DataspaceProfileContextRegistry profileRegistry = mock();
     private final SingleParticipantContextSupplier participantContextSupplier = mock();
     private final ParticipantContext participantContext = ParticipantContext.Builder.newInstance()
             .participantContextId(PARTICIPANT_CONTEXT_ID).identity("identity").build();
@@ -90,7 +90,7 @@ class EdrCacheApiV4ControllerTest extends RestControllerTestBase {
     void setUp() {
         when(participantContextSupplier.get()).thenReturn(ServiceResult.success(participantContext));
         when(participantContextService.getParticipantContext(PARTICIPANT_CONTEXT_ID)).thenReturn(ServiceResult.success(participantContext));
-        when(profileService.resolve(any(), any())).thenReturn(mock(DataspaceProfileContext.class));
+        when(profileRegistry.getProfile(any())).thenReturn(mock(DataspaceProfileContext.class));
     }
 
     @Test
@@ -110,6 +110,38 @@ class EdrCacheApiV4ControllerTest extends RestControllerTestBase {
                 .body(ID, is(contractNegotiation.getId()));
 
         verify(contractNegotiationService).initiateNegotiation(eq(participantContext), any());
+    }
+
+    @Test
+    void initEdrNegotiation_shouldUseTheProfilesOfTheRuntime() {
+        when(transformerRegistry.transform(any(JsonObject.class), eq(ContractRequest.class))).thenReturn(Result.success(contractRequest()));
+        when(contractNegotiationService.initiateNegotiation(any(), any())).thenReturn(ServiceResult.success(createContractNegotiation()));
+        when(transformerRegistry.transform(any(IdResponse.class), eq(JsonObject.class)))
+                .thenReturn(Result.success(Json.createObjectBuilder().add(TYPE, ID_RESPONSE_TYPE).build()));
+
+        baseRequest()
+                .contentType(JSON)
+                .body(negotiationRequest())
+                .post("/edrs")
+                .then()
+                .statusCode(200);
+
+        verify(profileRegistry).getProfile("test-protocol");
+    }
+
+    @Test
+    void initEdrNegotiation_shouldReturnBadRequest_whenProfileUnknownToTheRuntime() {
+        when(transformerRegistry.transform(any(JsonObject.class), eq(ContractRequest.class))).thenReturn(Result.success(contractRequest()));
+        when(profileRegistry.getProfile(any())).thenReturn(null);
+
+        baseRequest()
+                .contentType(JSON)
+                .body(negotiationRequest())
+                .post("/edrs")
+                .then()
+                .statusCode(400);
+
+        verifyNoInteractions(contractNegotiationService);
     }
 
     @Test
@@ -199,7 +231,7 @@ class EdrCacheApiV4ControllerTest extends RestControllerTestBase {
         var monitor = mock(Monitor.class);
         when(monitor.withPrefix(anyString())).thenReturn(monitor);
         return new EdrCacheApiV4Controller(edrStore, transformerRegistry, monitor, edrService, contractNegotiationService,
-                participantContextService, profileService, participantContextSupplier);
+                participantContextService, profileRegistry, participantContextSupplier);
     }
 
     private RequestSpecification baseRequest() {

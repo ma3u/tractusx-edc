@@ -31,7 +31,7 @@ import org.eclipse.edc.connector.controlplane.services.spi.contractnegotiation.C
 import org.eclipse.edc.controlplane.CallbackAddress;
 import org.eclipse.edc.participantcontext.spi.service.ParticipantContextService;
 import org.eclipse.edc.participantcontext.spi.types.ParticipantContext;
-import org.eclipse.edc.protocol.spi.ParticipantProfileService;
+import org.eclipse.edc.protocol.spi.DataspaceProfileContext;
 import org.eclipse.edc.spi.EdcException;
 import org.eclipse.edc.spi.monitor.Monitor;
 import org.eclipse.edc.spi.query.QuerySpec;
@@ -79,7 +79,7 @@ public class BaseEdrCacheApiController {
     private final ContractNegotiationService contractNegotiationService;
     private final ParticipantContextService participantContextService;
     private final AuthorizationService authorizationService;
-    private final ParticipantProfileService profileService;
+    private final ProfileResolver profileResolver;
 
     public BaseEdrCacheApiController(EndpointDataReferenceStore edrStore,
                                      TypeTransformerRegistry transformerRegistry,
@@ -88,7 +88,7 @@ public class BaseEdrCacheApiController {
                                      ContractNegotiationService contractNegotiationService,
                                      ParticipantContextService participantContextService,
                                      AuthorizationService authorizationService,
-                                     ParticipantProfileService profileService) {
+                                     ProfileResolver profileResolver) {
         this.edrStore = edrStore;
         this.transformerRegistry = transformerRegistry;
         this.monitor = monitor.withPrefix(getClass().getSimpleName());
@@ -96,7 +96,7 @@ public class BaseEdrCacheApiController {
         this.contractNegotiationService = contractNegotiationService;
         this.participantContextService = participantContextService;
         this.authorizationService = authorizationService;
-        this.profileService = profileService;
+        this.profileResolver = profileResolver;
     }
 
     public JsonObject initiateEdrNegotiation(String participantContextId, JsonObject requestObject, SecurityContext securityContext) {
@@ -193,7 +193,7 @@ public class BaseEdrCacheApiController {
     }
 
     private void checkProfile(String participantContextId, String profileId) {
-        var profile = profileService.resolve(participantContextId, profileId);
+        var profile = profileResolver.resolve(participantContextId, profileId);
         if (profile == null) {
             throw new ValidationFailureException(List.of(violation("No profile '%s' for participant '%s'".formatted(profileId, participantContextId), null)));
         }
@@ -210,4 +210,11 @@ public class BaseEdrCacheApiController {
                 .callbackAddresses(callbacks).build();
     }
 
+    /**
+     * Resolves the dataspace profile a contract request names for a participant context, {@code null} if it has none.
+     */
+    @FunctionalInterface
+    public interface ProfileResolver {
+        DataspaceProfileContext resolve(String participantContextId, String profileId);
+    }
 }

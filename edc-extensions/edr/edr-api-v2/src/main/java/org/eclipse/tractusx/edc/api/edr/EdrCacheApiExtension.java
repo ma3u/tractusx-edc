@@ -27,6 +27,7 @@ import org.eclipse.edc.jsonld.spi.JsonLd;
 import org.eclipse.edc.participantcontext.single.spi.SingleParticipantContextSupplier;
 import org.eclipse.edc.participantcontext.spi.service.ParticipantContextService;
 import org.eclipse.edc.participantcontext.spi.types.ParticipantResource;
+import org.eclipse.edc.protocol.spi.DataspaceProfileContextRegistry;
 import org.eclipse.edc.protocol.spi.ParticipantProfileService;
 import org.eclipse.edc.runtime.metamodel.annotation.Extension;
 import org.eclipse.edc.runtime.metamodel.annotation.Inject;
@@ -83,6 +84,8 @@ public class EdrCacheApiExtension implements ServiceExtension {
     @Inject
     private ParticipantProfileService profileService;
     @Inject
+    private DataspaceProfileContextRegistry profileRegistry;
+    @Inject
     private JsonLd jsonLd;
     @Inject
     private TypeManager typeManager;
@@ -99,7 +102,7 @@ public class EdrCacheApiExtension implements ServiceExtension {
 
         if (participantContextSupplier != null) {
             webService.registerResource(ApiContext.MANAGEMENT, new EdrCacheApiV4Controller(edrStore, mgmtApiTransformerRegistry, monitor, edrService,
-                    contractNegotiationService, participantContextService, profileService, participantContextSupplier));
+                    contractNegotiationService, participantContextService, profileRegistry, participantContextSupplier));
             webService.registerDynamicResource(ApiContext.MANAGEMENT, EdrCacheApiV4Controller.class, new JerseyJsonLdInterceptor(jsonLd, typeManager, JSON_LD, MANAGEMENT_SCOPE_V4));
         }
 
