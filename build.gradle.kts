@@ -67,6 +67,10 @@ allprojects {
 
         constraints {
             plugins.apply("org.gradle.java-test-fixtures")
+            // EDC 1.0 uses Jackson 3; Jackson 2 only comes in through swagger-core. 2.19.2 has HIGH findings
+            // (fixed in 2.21.7/2.22.3), so raise it to the release line of jackson-annotations (2.23).
+            implementation("com.fasterxml.jackson.core:jackson-core:2.23.0")
+            implementation("com.fasterxml.jackson.core:jackson-databind:2.23.0")
         }
     }
 
