@@ -46,6 +46,15 @@ edc-spi-auth = { module = "org.eclipse.edc:core-spi", version.ref = "edc" }
 edc-spi-boot = { module = "org.eclipse.edc:core-spi", version.ref = "edc" }
 edc-spi-catalog = { module = "org.eclipse.edc:control-plane-spi", version.ref = "edc" }
 edc-spi-contract = { module = "org.eclipse.edc:control-plane-spi", version.ref = "edc" }
+edc-lib-core-v1 = { module = "org.eclipse.edc:core-lib", version.ref = "edc" }
+edc-lib-controlplane-v1 = { module = "org.eclipse.edc:control-plane-lib", version.ref = "edc" }
+edc-lib-dsp-v1 = { module = "org.eclipse.edc:dsp-lib", version.ref = "edc" }
+edc-spi-dsp-v1 = { module = "org.eclipse.edc:dsp-spi", version.ref = "edc" }
+edc-spi-dcp-v1 = { module = "org.eclipse.edc:dcp-spi", version.ref = "edc" }
+edc-spi-did-v1 = { module = "org.eclipse.edc:did-spi", version.ref = "edc" }
+edc-spi-participantcontext-v1 = { module = "org.eclipse.edc:participant-context-spi", version.ref = "edc" }
+edc-controlplane-transform-v1 = { module = "org.eclipse.edc:control-plane-transform", version.ref = "edc" }
+edc-spi-dataplane-signaling-v1 = { module = "org.eclipse.edc:data-plane-signaling-spi", version.ref = "edc" }
 edc-spi-controlplane = { module = "org.eclipse.edc:control-plane-spi", version.ref = "edc" }
 edc-spi-asset = { module = "org.eclipse.edc:control-plane-spi", version.ref = "edc" }
 edc-spi-core = { module = "org.eclipse.edc:core-spi", version.ref = "edc" }
