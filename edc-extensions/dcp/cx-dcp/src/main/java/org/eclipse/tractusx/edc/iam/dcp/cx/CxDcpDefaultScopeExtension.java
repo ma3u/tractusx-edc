@@ -20,34 +20,37 @@
 
 package org.eclipse.tractusx.edc.iam.dcp.cx;
 
-import org.eclipse.edc.policy.context.request.spi.RequestCatalogPolicyContext;
-import org.eclipse.edc.policy.context.request.spi.RequestContractNegotiationPolicyContext;
-import org.eclipse.edc.policy.context.request.spi.RequestTransferProcessPolicyContext;
-import org.eclipse.edc.policy.engine.spi.PolicyEngine;
+import org.eclipse.edc.iam.decentralizedclaims.spi.scope.DcpScope;
+import org.eclipse.edc.iam.decentralizedclaims.spi.scope.DcpScopeRegistry;
 import org.eclipse.edc.runtime.metamodel.annotation.Extension;
 import org.eclipse.edc.runtime.metamodel.annotation.Inject;
+import org.eclipse.edc.spi.EdcException;
 import org.eclipse.edc.spi.monitor.Monitor;
 import org.eclipse.edc.spi.system.ServiceExtension;
 import org.eclipse.edc.spi.system.ServiceExtensionContext;
-import org.eclipse.tractusx.edc.iam.dcp.scope.DefaultScopeExtractor;
 
-import java.util.HashMap;
-import java.util.Map;
 import java.util.Set;
 
 import static java.lang.String.format;
-import static org.eclipse.edc.protocol.dsp.spi.type.Dsp08Constants.DSP_SCOPE_V_08;
-import static org.eclipse.edc.protocol.dsp.spi.type.Dsp2025Constants.DSP_SCOPE_V_2025_1;
+import static org.eclipse.edc.protocol.dsp.spi.type.Dsp08Constants.DATASPACE_PROTOCOL_HTTP_V_08;
+import static org.eclipse.edc.protocol.dsp.spi.type.Dsp2025Constants.DATASPACE_PROTOCOL_HTTP_V_2025_1;
 import static org.eclipse.tractusx.edc.TxDcpConstants.DEFAULT_SCOPES;
 import static org.eclipse.tractusx.edc.TxDcpConstants.V08_DEFAULT_SCOPES;
 import static org.eclipse.tractusx.edc.iam.dcp.cx.CxDcpDefaultScopeExtension.NAME;
 
+/**
+ * Registers the Catena-X default DCP scopes as upstream {@link DcpScope}s of type {@link DcpScope.Type#DEFAULT}: the
+ * Membership, DataExchangeGovernance and BPN credentials on the DSP 2025-1 profile, the Membership credential on the
+ * DSP 0.8 profile. Since EDC 1.0 the decentralized claims core requests default scopes per dataspace profile itself.
+ */
 @Extension(NAME)
 public class CxDcpDefaultScopeExtension implements ServiceExtension {
 
     static final String NAME = "CX default scope extension";
+    static final String SCOPE_ID_PREFIX = "cx-default-";
+
     @Inject
-    private PolicyEngine policyEngine;
+    private DcpScopeRegistry scopeRegistry;
 
     @Inject
     private Monitor monitor;
@@ -59,17 +62,21 @@ public class CxDcpDefaultScopeExtension implements ServiceExtension {
 
     @Override
     public void initialize(ServiceExtensionContext context) {
-        var defaultScopes = defaultScopes();
-        policyEngine.registerPostValidator(RequestCatalogPolicyContext.class, new DefaultScopeExtractor<>(defaultScopes));
-        policyEngine.registerPostValidator(RequestContractNegotiationPolicyContext.class, new DefaultScopeExtractor<>(defaultScopes));
-        policyEngine.registerPostValidator(RequestTransferProcessPolicyContext.class, new DefaultScopeExtractor<>(defaultScopes));
+        register(DATASPACE_PROTOCOL_HTTP_V_2025_1, DEFAULT_SCOPES);
+        register(DATASPACE_PROTOCOL_HTTP_V_08, V08_DEFAULT_SCOPES);
     }
 
-    private Map<String, Set<String>> defaultScopes() {
-        var scopesByVersion = new HashMap<String, Set<String>>();
-        scopesByVersion.put(DSP_SCOPE_V_08, V08_DEFAULT_SCOPES);
-        scopesByVersion.put(DSP_SCOPE_V_2025_1, DEFAULT_SCOPES);
-        monitor.info(format("Registering catena-x default scopes %s", scopesByVersion));
-        return scopesByVersion;
+    private void register(String profile, Set<String> scopes) {
+        monitor.info(format("Registering catena-x default scopes %s for profile %s", scopes, profile));
+        scopes.stream().sorted().forEach(value -> {
+            var scope = DcpScope.Builder.newInstance()
+                    .id(SCOPE_ID_PREFIX + profile + "-" + value)
+                    .type(DcpScope.Type.DEFAULT)
+                    .value(value)
+                    .profile(profile)
+                    .build();
+            scopeRegistry.register(scope)
+                    .orElseThrow(failure -> new EdcException(format("Failed to register default DCP scope %s: %s", scope.getId(), failure.getFailureDetail())));
+        });
     }
 }

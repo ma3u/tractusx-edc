@@ -24,12 +24,12 @@ package org.eclipse.tractusx.edc.iam.dcp.cx.scope;
 import org.eclipse.edc.connector.controlplane.catalog.spi.CatalogRequestMessage;
 import org.eclipse.edc.connector.controlplane.contract.spi.types.negotiation.ContractRequestMessage;
 import org.eclipse.edc.connector.controlplane.transfer.spi.types.protocol.TransferRequestMessage;
+import org.eclipse.edc.controlplane.ProtocolRemoteMessage;
 import org.eclipse.edc.iam.decentralizedclaims.spi.scope.ScopeExtractor;
-import org.eclipse.edc.policy.context.request.spi.RequestPolicyContext;
 import org.eclipse.edc.policy.model.Operator;
 import org.eclipse.edc.protocol.spi.RequestContext;
 import org.eclipse.edc.spi.monitor.Monitor;
-import org.eclipse.edc.spi.types.domain.message.RemoteMessage;
+import org.eclipse.edc.spi.result.Result;
 
 import java.util.Optional;
 import java.util.Set;
@@ -51,7 +51,7 @@ public class CxCredentialScopeExtractor implements ScopeExtractor {
     public static final String SCOPE_FORMAT = "%s:%s:read";
     public static final String CREDENTIAL_FORMAT = "%sCredential";
 
-    private static final Set<Class<? extends RemoteMessage>> SUPPORTED_MESSAGES = Set.of(CatalogRequestMessage.class, ContractRequestMessage.class, TransferRequestMessage.class);
+    private static final Set<Class<? extends ProtocolRemoteMessage>> SUPPORTED_MESSAGES = Set.of(CatalogRequestMessage.class, ContractRequestMessage.class, TransferRequestMessage.class);
     private static final Set<String> CATENA_X_CREDENTIALS = Set.of(
             "MembershipCredential",
             "BpnCredential",
@@ -66,8 +66,11 @@ public class CxCredentialScopeExtractor implements ScopeExtractor {
     }
 
     @Override
-    public Set<String> extractScopes(Object leftValue, Operator operator, Object rightValue, RequestPolicyContext context) {
-        var requestContext = context.requestContext();
+    public Result<Set<String>> extractScopes(Object leftValue, Operator operator, Object rightValue, RequestContext requestContext) {
+        return Result.success(scopes(leftValue, requestContext));
+    }
+
+    private Set<String> scopes(Object leftValue, RequestContext requestContext) {
 
         if (requestContext != null) {
 
@@ -89,7 +92,7 @@ public class CxCredentialScopeExtractor implements ScopeExtractor {
             }
 
         } else {
-            monitor.warning("RequestContext not found in the PolicyContext: scope cannot be extracted from the policy. Defaulting to empty scopes");
+            monitor.warning("RequestContext not set: scope cannot be extracted from the policy. Defaulting to empty scopes");
         }
 
         return emptySet();
@@ -106,7 +109,7 @@ public class CxCredentialScopeExtractor implements ScopeExtractor {
 
     private boolean isMessageSupported(RequestContext ctx) {
         return Optional.ofNullable(ctx.getMessage())
-                .map(RemoteMessage::getClass)
+                .map(ProtocolRemoteMessage::getClass)
                 .map(SUPPORTED_MESSAGES::contains)
                 .orElse(false);
     }

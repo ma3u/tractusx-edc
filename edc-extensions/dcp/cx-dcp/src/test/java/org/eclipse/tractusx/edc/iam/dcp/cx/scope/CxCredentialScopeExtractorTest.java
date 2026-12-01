@@ -28,13 +28,11 @@ import org.eclipse.edc.connector.controlplane.contract.spi.types.negotiation.Con
 import org.eclipse.edc.connector.controlplane.contract.spi.types.offer.ContractOffer;
 import org.eclipse.edc.connector.controlplane.transfer.spi.types.protocol.TransferRequestMessage;
 import org.eclipse.edc.connector.controlplane.transfer.spi.types.protocol.TransferTerminationMessage;
-import org.eclipse.edc.policy.context.request.spi.RequestPolicyContext;
+import org.eclipse.edc.controlplane.ProtocolRemoteMessage;
 import org.eclipse.edc.policy.model.Operator;
 import org.eclipse.edc.policy.model.Policy;
 import org.eclipse.edc.protocol.spi.RequestContext;
-import org.eclipse.edc.spi.iam.RequestScope;
 import org.eclipse.edc.spi.monitor.Monitor;
-import org.eclipse.edc.spi.types.domain.message.RemoteMessage;
 import org.eclipse.tractusx.edc.edr.spi.CoreConstants;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -75,11 +73,10 @@ public class CxCredentialScopeExtractorTest {
     @DisplayName("Scope extractor with supported messages")
     @ParameterizedTest(name = "{1}")
     @ArgumentsSource(SupportedMessages.class)
-    void verify_extractScopes(RemoteMessage message) {
+    void verify_extractScopes(ProtocolRemoteMessage message) {
         var requestContext = RequestContext.Builder.newInstance().message(message).direction(RequestContext.Direction.Egress).build();
-        var ctx = new TestRequestPolicyContext(requestContext, null);
 
-        var scopes = extractor.extractScopes(CoreConstants.CX_POLICY_2025_09_NS + FRAMEWORK_AGREEMENT_LEFT_OPERAND, Operator.EQ, DATA_EXCHANGE_GOVERNANCE_RIGHT_VALUE, ctx);
+        var scopes = extractor.extractScopes(CoreConstants.CX_POLICY_2025_09_NS + FRAMEWORK_AGREEMENT_LEFT_OPERAND, Operator.EQ, DATA_EXCHANGE_GOVERNANCE_RIGHT_VALUE, requestContext).getContent();
 
         assertThat(scopes).contains(format("%s:%s:read", CREDENTIAL_TYPE_NAMESPACE, DATA_EXCHANGE_GOVERNANCE_CREDENTIAL));
     }
@@ -87,20 +84,19 @@ public class CxCredentialScopeExtractorTest {
     @DisplayName("Scope extractor with not supported messages")
     @ParameterizedTest(name = "{1}")
     @ArgumentsSource(NotSupportedMessages.class)
-    void verify_extractScopes_isEmpty_whenNotSupportedMessages(RemoteMessage message) {
+    void verify_extractScopes_isEmpty_whenNotSupportedMessages(ProtocolRemoteMessage message) {
         var requestContext = RequestContext.Builder.newInstance().message(message).direction(RequestContext.Direction.Egress).build();
-        var ctx = new TestRequestPolicyContext(requestContext, null);
 
-        var scopes = extractor.extractScopes(CoreConstants.CX_POLICY_2025_09_NS + FRAMEWORK_AGREEMENT_LEFT_OPERAND, Operator.EQ, DATA_EXCHANGE_GOVERNANCE_RIGHT_VALUE, ctx);
+        var scopes = extractor.extractScopes(CoreConstants.CX_POLICY_2025_09_NS + FRAMEWORK_AGREEMENT_LEFT_OPERAND, Operator.EQ, DATA_EXCHANGE_GOVERNANCE_RIGHT_VALUE, requestContext).getContent();
 
         assertThat(scopes).isEmpty();
     }
 
     @Test
     void verify_extractScopes_isEmpty_whenLeftOperandDoesNotMapToCredential() {
-        var ctx = new TestRequestPolicyContext(requestContextWithSupportedMessage(), null);
+        var ctx = requestContextWithSupportedMessage();
 
-        var scopes = extractor.extractScopes(CoreConstants.CX_POLICY_2025_09_NS + "UsagePurpose", Operator.IS_ANY_OF, "cx.pcf.base:1", ctx);
+        var scopes = extractor.extractScopes(CoreConstants.CX_POLICY_2025_09_NS + "UsagePurpose", Operator.IS_ANY_OF, "cx.pcf.base:1", ctx).getContent();
 
         assertThat(scopes).isEmpty();
     }
@@ -109,18 +105,18 @@ public class CxCredentialScopeExtractorTest {
     @ParameterizedTest(name = "{1}")
     @ArgumentsSource(LegacyConstraints.class)
     void verify_extractScopes_withLegacyConstraint(String leftOperand, Operator operator, String rightOperand, String credentialType) {
-        var ctx = new TestRequestPolicyContext(requestContextWithSupportedMessage(), null);
+        var ctx = requestContextWithSupportedMessage();
 
-        var scopes = extractor.extractScopes(CoreConstants.CX_POLICY_NS + leftOperand, operator, rightOperand, ctx);
+        var scopes = extractor.extractScopes(CoreConstants.CX_POLICY_NS + leftOperand, operator, rightOperand, ctx).getContent();
 
         assertThat(scopes).contains(format("%s:%s:read", CREDENTIAL_TYPE_NAMESPACE, credentialType));
     }
 
     @Test
     void verify_extractScope_Empty() {
-        var ctx = new TestRequestPolicyContext(null, null);
+        RequestContext ctx = null;
 
-        var scopes = extractor.extractScopes("wrong", null, null, ctx);
+        var scopes = extractor.extractScopes("wrong", null, null, ctx).getContent();
 
         assertThat(scopes).isEmpty();
     }
@@ -163,18 +159,6 @@ public class CxCredentialScopeExtractorTest {
                     Arguments.of(DISMANTLER_LITERAL, Operator.EQ, ACTIVE, "DismantlerCredential"),
                     Arguments.of(MEMBERSHIP_LITERAL, Operator.EQ, ACTIVE, "MembershipCredential")
             );
-        }
-    }
-
-    private static class TestRequestPolicyContext extends RequestPolicyContext {
-
-        protected TestRequestPolicyContext(RequestContext requestContext, RequestScope.Builder requestScopeBuilder) {
-            super(requestContext, requestScopeBuilder);
-        }
-
-        @Override
-        public String scope() {
-            return "request.any";
         }
     }
 

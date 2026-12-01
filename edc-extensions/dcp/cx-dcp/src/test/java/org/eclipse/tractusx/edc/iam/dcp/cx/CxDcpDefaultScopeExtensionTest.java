@@ -20,88 +20,60 @@
 
 package org.eclipse.tractusx.edc.iam.dcp.cx;
 
+import org.eclipse.edc.iam.decentralizedclaims.spi.scope.DcpScope;
+import org.eclipse.edc.iam.decentralizedclaims.spi.scope.DcpScopeRegistry;
 import org.eclipse.edc.junit.extensions.DependencyInjectionExtension;
-import org.eclipse.edc.policy.context.request.spi.RequestCatalogPolicyContext;
-import org.eclipse.edc.policy.context.request.spi.RequestContractNegotiationPolicyContext;
-import org.eclipse.edc.policy.context.request.spi.RequestTransferProcessPolicyContext;
-import org.eclipse.edc.policy.engine.spi.PolicyEngine;
+import org.eclipse.edc.spi.EdcException;
+import org.eclipse.edc.spi.result.ServiceResult;
 import org.eclipse.edc.spi.system.ServiceExtensionContext;
-import org.eclipse.edc.spi.system.configuration.ConfigFactory;
-import org.eclipse.tractusx.edc.iam.dcp.scope.DefaultScopeExtractor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentMatcher;
+import org.mockito.ArgumentCaptor;
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Set;
-
-import static org.eclipse.edc.protocol.dsp.spi.type.Dsp08Constants.DSP_SCOPE_V_08;
-import static org.eclipse.edc.protocol.dsp.spi.type.Dsp2025Constants.DSP_SCOPE_V_2025_1;
-import static org.eclipse.tractusx.edc.TxDcpConstants.DEFAULT_SCOPES;
-import static org.eclipse.tractusx.edc.TxDcpConstants.V08_DEFAULT_SCOPES;
-import static org.eclipse.tractusx.edc.iam.dcp.DcpDefaultScopeExtension.TX_DCP_DEFAULT_SCOPE_PREFIX;
-import static org.mockito.ArgumentMatchers.argThat;
-import static org.mockito.ArgumentMatchers.eq;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.eclipse.edc.protocol.dsp.spi.type.Dsp08Constants.DATASPACE_PROTOCOL_HTTP_V_08;
+import static org.eclipse.edc.protocol.dsp.spi.type.Dsp2025Constants.DATASPACE_PROTOCOL_HTTP_V_2025_1;
+import static org.eclipse.tractusx.edc.TxDcpConstants.BPN_SCOPE;
+import static org.eclipse.tractusx.edc.TxDcpConstants.DATA_EXCHANGE_GOVERNANCE_SCOPE;
+import static org.eclipse.tractusx.edc.TxDcpConstants.MEMBERSHIP_SCOPE;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(DependencyInjectionExtension.class)
 public class CxDcpDefaultScopeExtensionTest {
 
-    private final PolicyEngine policyEngine = mock();
+    private final DcpScopeRegistry scopeRegistry = mock();
 
     @BeforeEach
     void setup(ServiceExtensionContext context) {
-        context.registerService(PolicyEngine.class, policyEngine);
+        context.registerService(DcpScopeRegistry.class, scopeRegistry);
+        when(scopeRegistry.register(any())).thenReturn(ServiceResult.success());
     }
 
     @Test
-    void initialize(ServiceExtensionContext context, CxDcpDefaultScopeExtension extension) {
+    void initialize_registersDefaultScopesPerProfile(ServiceExtensionContext context, CxDcpDefaultScopeExtension extension) {
         extension.initialize(context);
-        var scopes = new HashMap<String, Set<String>>();
-        scopes.put(DSP_SCOPE_V_08, V08_DEFAULT_SCOPES);
-        scopes.put(DSP_SCOPE_V_2025_1, DEFAULT_SCOPES);
 
-        verify(policyEngine).registerPostValidator(eq(RequestCatalogPolicyContext.class), argThat(new ScopeMatcher(scopes)));
-        verify(policyEngine).registerPostValidator(eq(RequestContractNegotiationPolicyContext.class), argThat(new ScopeMatcher(scopes)));
-        verify(policyEngine).registerPostValidator(eq(RequestTransferProcessPolicyContext.class), argThat(new ScopeMatcher(scopes)));
+        var captor = ArgumentCaptor.forClass(DcpScope.class);
+        verify(scopeRegistry, times(4)).register(captor.capture());
+        assertThat(captor.getAllValues()).allSatisfy(scope -> assertThat(scope.getType()).isEqualTo(DcpScope.Type.DEFAULT));
+        assertThat(captor.getAllValues()).filteredOn(scope -> DATASPACE_PROTOCOL_HTTP_V_2025_1.equals(scope.getProfile()))
+                .extracting(DcpScope::getValue)
+                .containsExactlyInAnyOrder(MEMBERSHIP_SCOPE, DATA_EXCHANGE_GOVERNANCE_SCOPE, BPN_SCOPE);
+        assertThat(captor.getAllValues()).filteredOn(scope -> DATASPACE_PROTOCOL_HTTP_V_08.equals(scope.getProfile()))
+                .extracting(DcpScope::getValue)
+                .containsExactly(MEMBERSHIP_SCOPE);
     }
 
     @Test
-    void initialize_withConfiguredScopes(ServiceExtensionContext context, CxDcpDefaultScopeExtension extension) {
-        var cfg = ConfigFactory.fromMap(Map.of(
-                "foo.alias", "org.test.alias.foo",
-                "foo.type", "FooCredential",
-                "foo.operation", "read",
-                "bar.alias", "org.test.alias.bar",
-                "bar.type", "BarCredential",
-                "bar.operation", "write"
-        ));
-        when(context.getConfig(TX_DCP_DEFAULT_SCOPE_PREFIX)).thenReturn(cfg);
-        extension.initialize(context);
+    void initialize_whenRegistrationFails_throws(ServiceExtensionContext context, CxDcpDefaultScopeExtension extension) {
+        when(scopeRegistry.register(any())).thenReturn(ServiceResult.conflict("already there"));
 
-        var scopes = new HashMap<String, Set<String>>();
-        scopes.put(DSP_SCOPE_V_08, V08_DEFAULT_SCOPES);
-        scopes.put(DSP_SCOPE_V_2025_1, DEFAULT_SCOPES);
-
-        verify(policyEngine).registerPostValidator(eq(RequestCatalogPolicyContext.class), argThat(new ScopeMatcher(scopes)));
-        verify(policyEngine).registerPostValidator(eq(RequestContractNegotiationPolicyContext.class), argThat(new ScopeMatcher(scopes)));
-        verify(policyEngine).registerPostValidator(eq(RequestTransferProcessPolicyContext.class), argThat(new ScopeMatcher(scopes)));
-    }
-
-    private record ScopeMatcher(Map<String, Set<String>> expectedScopes) implements ArgumentMatcher<DefaultScopeExtractor> {
-
-        @Override
-        public boolean matches(DefaultScopeExtractor defaultScopeExtractor) {
-            Map<String, Set<String>> defaultScopes = defaultScopeExtractor.defaultScopes();
-            return defaultScopes.entrySet().stream()
-                    .allMatch((Map.Entry<String, Set<String>> entry) -> {
-                        Set<String> expectedSet = expectedScopes.get(entry.getKey());
-                        return expectedSet != null && entry.getValue().containsAll(expectedSet);
-                    });
-        }
+        assertThatThrownBy(() -> extension.initialize(context)).isInstanceOf(EdcException.class);
     }
 }
