@@ -19,9 +19,6 @@
 
 package org.eclipse.tractusx.edc.iam.dcp.sts.div;
 
-import tools.jackson.core.JsonProcessingException;
-import tools.jackson.core.type.TypeReference;
-import tools.jackson.databind.ObjectMapper;
 import okhttp3.MediaType;
 import okhttp3.Request;
 import okhttp3.RequestBody;
@@ -34,6 +31,9 @@ import org.eclipse.edc.spi.result.Result;
 import org.eclipse.tractusx.edc.iam.dcp.sts.div.oauth.DivOauth2Client;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
 import java.util.Arrays;
@@ -176,7 +176,7 @@ public class DivSecureTokenService implements SecureTokenService {
                     .map(token -> TokenRepresentation.Builder.newInstance().token(token.toString()).build())
                     .map(Result::success)
                     .orElseGet(() -> Result.failure("Failed to get jwt field"));
-        } catch (IOException e) {
+        } catch (IOException | JacksonException e) {
             monitor.warning("Failed to parse response from DIV");
             return Result.failure(e.getMessage());
         }
@@ -187,7 +187,7 @@ public class DivSecureTokenService implements SecureTokenService {
             var requestBody = RequestBody.create(mapper.writeValueAsString(body), TYPE_JSON);
             return baseRequestWithToken()
                     .map(builder -> builder.post(requestBody));
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             monitor.severe("Failed to serialize request body: " + e.getMessage(), e);
             return Result.failure(e.getMessage());
         }

@@ -19,9 +19,6 @@
 
 package org.eclipse.tractusx.edc.iam.dcp.sts.div;
 
-import tools.jackson.core.JsonProcessingException;
-import tools.jackson.core.type.TypeReference;
-import tools.jackson.databind.ObjectMapper;
 import okhttp3.Interceptor;
 import okhttp3.MediaType;
 import okhttp3.Protocol;
@@ -36,6 +33,9 @@ import org.eclipse.tractusx.edc.iam.dcp.sts.div.oauth.DivOauth2Client;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.invocation.InvocationOnMock;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
 import java.util.List;
@@ -99,7 +99,6 @@ public class DivSecureTokenServiceTest {
 
         var input = Map.<String, Object>of(ISSUER, "issuer", AUDIENCE, "audience");
         var result = client.createToken("ignored", input, "namespace:TestCredential:read");
-
 
         assertThat(result).isSucceeded()
                 .extracting(TokenRepresentation::getToken)
@@ -279,7 +278,7 @@ public class DivSecureTokenServiceTest {
     private String toJson(Object body) {
         try {
             return mapper.writeValueAsString(body);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new RuntimeException(e);
         }
     }

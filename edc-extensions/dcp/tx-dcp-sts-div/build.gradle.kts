@@ -28,6 +28,7 @@ dependencies {
     implementation(libs.edc.decentralized.claims.sts.remote.lib)
     implementation(libs.edc.spi.decentralized.claims)
     implementation(libs.edc.spi.participant.context.single)
+    implementation(libs.edc.spi.controlplane)
     implementation(libs.edc.auth.oauth2.client)
 
     testImplementation(libs.edc.junit)
