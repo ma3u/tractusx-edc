@@ -25,16 +25,16 @@ import org.eclipse.edc.iam.decentralizedclaims.service.verification.MultiFormatP
 import org.eclipse.edc.iam.decentralizedclaims.spi.CredentialServiceClient;
 import org.eclipse.edc.iam.decentralizedclaims.spi.PresentationRequestService;
 import org.eclipse.edc.iam.decentralizedclaims.spi.SecureTokenService;
-import org.eclipse.edc.iam.decentralizedclaims.spi.verification.SignatureSuiteRegistry;
-import org.eclipse.edc.iam.did.spi.resolution.DidPublicKeyResolver;
+import org.eclipse.edc.iam.decentralizedclaims.spi.verification.CredentialVerifierRegistry;
 import org.eclipse.edc.iam.did.spi.resolution.DidResolverRegistry;
 import org.eclipse.edc.iam.verifiablecredentials.VerifiableCredentialValidationServiceImpl;
+import org.eclipse.edc.iam.verifiablecredentials.rules.HasValidSchema;
+import org.eclipse.edc.iam.verifiablecredentials.rules.IsInValidityPeriod;
+import org.eclipse.edc.iam.verifiablecredentials.rules.IsNotRevoked;
 import org.eclipse.edc.iam.verifiablecredentials.spi.model.RevocationServiceRegistry;
-import org.eclipse.edc.iam.verifiablecredentials.spi.validation.PresentationVerifier;
-import org.eclipse.edc.iam.verifiablecredentials.spi.validation.TrustedIssuerRegistry;
-import org.eclipse.edc.jsonld.spi.JsonLd;
 import org.eclipse.edc.participantcontext.single.spi.SingleParticipantContextSupplier;
 import org.eclipse.edc.participantcontext.spi.types.ParticipantContext;
+import org.eclipse.edc.protocol.spi.DataspaceProfileContextRegistry;
 import org.eclipse.edc.runtime.metamodel.annotation.Extension;
 import org.eclipse.edc.runtime.metamodel.annotation.Inject;
 import org.eclipse.edc.runtime.metamodel.annotation.Provider;
@@ -43,17 +43,12 @@ import org.eclipse.edc.spi.EdcException;
 import org.eclipse.edc.spi.monitor.Monitor;
 import org.eclipse.edc.spi.system.ServiceExtension;
 import org.eclipse.edc.spi.types.TypeManager;
-import org.eclipse.edc.token.spi.TokenValidationRulesRegistry;
-import org.eclipse.edc.token.spi.TokenValidationService;
-import org.eclipse.edc.verifiablecredentials.jwt.JwtPresentationVerifier;
-import org.eclipse.edc.verifiablecredentials.linkeddata.DidMethodResolver;
-import org.eclipse.edc.verifiablecredentials.linkeddata.LdpVerifier;
 import org.eclipse.tractusx.edc.iam.dcp.cache.VerifiablePresentationCacheImpl;
 import org.eclipse.tractusx.edc.spi.dcp.VerifiablePresentationCacheStore;
 
 import java.time.Clock;
+import java.util.List;
 
-import static org.eclipse.edc.spi.constants.CoreConstants.JSON_LD;
 import static org.eclipse.tractusx.edc.iam.dcp.cache.VerifiablePresentationCacheImpl.DEFAULT_VP_CACHE_VALIDITY_SECONDS;
 
 @Extension("Verifiable Presentation Cache")
@@ -71,19 +66,11 @@ public class CachePresentationRequestExtension implements ServiceExtension {
     @Inject
     private Clock clock;
     @Inject
-    private TokenValidationService tokenValidationService;
-    @Inject
-    private TokenValidationRulesRegistry rulesRegistry;
-    @Inject
-    private DidPublicKeyResolver didPublicKeyResolver;
-    @Inject
-    private SignatureSuiteRegistry signatureSuiteRegistry;
-    @Inject
-    private JsonLd jsonLd;
-    @Inject
     private DidResolverRegistry didResolverRegistry;
     @Inject
-    private TrustedIssuerRegistry trustedIssuerRegistry;
+    private CredentialVerifierRegistry credentialVerifierRegistry;
+    @Inject
+    private DataspaceProfileContextRegistry dataspaceProfileContextRegistry;
     @Inject
     private RevocationServiceRegistry revocationServiceRegistry;
     @Inject
@@ -106,22 +93,18 @@ public class CachePresentationRequestExtension implements ServiceExtension {
             return new DefaultPresentationRequestService(secureTokenService, credentialServiceUrlResolver, credentialServiceClient);
         }
 
-        var validationService = new VerifiableCredentialValidationServiceImpl(presentationVerifier(), trustedIssuerRegistry, revocationServiceRegistry, clock, typeManager.getMapper());
-        var cache = new VerifiablePresentationCacheImpl(cacheValidity, clock, store, validationService, pcId -> resolveOwnDid(), revocationServiceRegistry, monitor);
+        // the presentations are verified with the verifiers registered by the DCP core, so the cache accepts the same
+        // presentation formats as the identity service (since EDC 1.0 Linked-Data presentations are only accepted if a
+        // verifier for them is registered). The PresentationVerifier service itself cannot be injected: its provider
+        // depends on the PresentationRequestService provided here.
+        var rules = List.of(
+                new IsInValidityPeriod(clock),
+                new IsNotRevoked(revocationServiceRegistry),
+                new HasValidSchema(typeManager.getMapper(), true));
+        var validationService = new VerifiableCredentialValidationServiceImpl(new MultiFormatPresentationVerifier(credentialVerifierRegistry), rules);
+        var cache = new VerifiablePresentationCacheImpl(cacheValidity, clock, store, validationService, pcId -> resolveOwnDid(),
+                revocationServiceRegistry, dataspaceProfileContextRegistry, monitor);
         return new CachePresentationRequestService(secureTokenService, credentialServiceUrlResolver, credentialServiceClient, cache, monitor);
-    }
-
-    private PresentationVerifier presentationVerifier() {
-        var jwtVerifier = new JwtPresentationVerifier(typeManager, JSON_LD, tokenValidationService, rulesRegistry, didPublicKeyResolver);
-        var ldpVerifier = LdpVerifier.Builder.newInstance()
-                .signatureSuites(signatureSuiteRegistry)
-                .jsonLd(jsonLd)
-                .typeManager(typeManager)
-                .typeContext(JSON_LD)
-                .methodResolver(new DidMethodResolver(didResolverRegistry))
-                .build();
-
-        return new MultiFormatPresentationVerifier(jwtVerifier, ldpVerifier);
     }
 
     private String resolveOwnDid() {
