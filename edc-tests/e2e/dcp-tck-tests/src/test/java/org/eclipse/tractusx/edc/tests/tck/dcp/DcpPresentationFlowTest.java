@@ -20,8 +20,6 @@
 
 package org.eclipse.tractusx.edc.tests.tck.dcp;
 
-import tools.jackson.core.JsonProcessingException;
-import tools.jackson.databind.ObjectMapper;
 import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.JWSAlgorithm;
@@ -34,18 +32,18 @@ import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
 import org.eclipse.dataspacetck.core.system.ConsoleMonitor;
 import org.eclipse.dataspacetck.runtime.TckRuntime;
-import org.eclipse.edc.connector.controlplane.profile.DataspaceProfileContextRegistryImpl;
+import org.eclipse.edc.connector.core.profile.DataspaceProfileContextRegistryImpl;
 import org.eclipse.edc.iam.decentralizedclaims.spi.SecureTokenService;
 import org.eclipse.edc.iam.did.spi.document.DidDocument;
 import org.eclipse.edc.iam.did.spi.document.Service;
 import org.eclipse.edc.iam.did.spi.document.VerificationMethod;
-import org.eclipse.edc.iam.verifiablecredentials.spi.model.Issuer;
-import org.eclipse.edc.iam.verifiablecredentials.spi.validation.TrustedIssuerRegistry;
 import org.eclipse.edc.junit.annotations.EndToEndTest;
 import org.eclipse.edc.junit.extensions.EmbeddedRuntime;
 import org.eclipse.edc.junit.extensions.RuntimePerClassExtension;
+import org.eclipse.edc.protocol.spi.DataspaceProfileContext;
 import org.eclipse.edc.protocol.spi.DataspaceProfileContextRegistry;
 import org.eclipse.edc.protocol.spi.ParticipantIdExtractionFunction;
+import org.eclipse.edc.protocol.spi.TrustedIssuer;
 import org.eclipse.edc.spi.iam.TokenRepresentation;
 import org.eclipse.edc.spi.system.configuration.Config;
 import org.eclipse.edc.spi.system.configuration.ConfigFactory;
@@ -57,8 +55,11 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.platform.launcher.listeners.TestExecutionSummary;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 import java.net.URI;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -71,13 +72,12 @@ import static com.github.tomakehurst.wiremock.client.WireMock.get;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.eclipse.edc.iam.verifiablecredentials.spi.validation.TrustedIssuerRegistry.WILDCARD;
 import static org.eclipse.edc.spi.result.Result.success;
 import static org.eclipse.edc.util.io.Ports.getFreePort;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.isNull;
-import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
@@ -108,9 +108,8 @@ public class DcpPresentationFlowTest {
     private ECKey verifierKey;
 
     @BeforeEach
-    void setUp(TrustedIssuerRegistry trustedIssuerRegistry) throws JOSEException {
+    void setUp() throws JOSEException {
         verifierKey = generateEcKey();
-        trustedIssuerRegistry.register(new Issuer(formatDid(CALLBACK_PORT, "issuer"), Map.of()),  WILDCARD);
         configureDidMock();
         configureStsMock();
         configureIdExtractionMock();
@@ -186,7 +185,34 @@ public class DcpPresentationFlowTest {
 
     private void configureIdExtractionMock() {
         ParticipantIdExtractionFunction function = ct -> formatDid(CALLBACK_PORT, "holder");
-        doReturn(function).when(DATASPACE_PROFILE_CONTEXT_REGISTRY_SPY).getIdExtractionFunction(any());
+        // EDC 1.0: trusted issuers come with the dataspace profile (formerly the TrustedIssuerRegistry, WILDCARD)
+        var issuer = TrustedIssuer.Builder.newInstance().id(formatDid(CALLBACK_PORT, "issuer"))
+                .supportedTypes(List.of(TrustedIssuer.WILDCARD_TYPE)).build();
+        stubProfiles(function, List.of(issuer));
+    }
+
+    /**
+     * EDC 1.0 keeps the participant id extraction function (and the trusted issuers) in each dataspace profile:
+     * every profile the registry hands out carries the TCK's function and the given additional trusted issuers.
+     */
+    @SuppressWarnings("unchecked")
+    private static void stubProfiles(ParticipantIdExtractionFunction function, List<TrustedIssuer> additionalIssuers) {
+        doAnswer(invocation -> withTck((DataspaceProfileContext) invocation.callRealMethod(), function, additionalIssuers))
+                .when(DATASPACE_PROFILE_CONTEXT_REGISTRY_SPY).getProfile(any());
+        doAnswer(invocation -> ((List<DataspaceProfileContext>) invocation.callRealMethod()).stream()
+                .map(profile -> withTck(profile, function, additionalIssuers)).toList())
+                .when(DATASPACE_PROFILE_CONTEXT_REGISTRY_SPY).getProfiles();
+    }
+
+    private static DataspaceProfileContext withTck(DataspaceProfileContext profile, ParticipantIdExtractionFunction function,
+                                                   List<TrustedIssuer> additionalIssuers) {
+        if (profile == null) {
+            return null;
+        }
+        var issuers = new ArrayList<TrustedIssuer>(profile.trustedIssuers() == null ? List.of() : profile.trustedIssuers());
+        issuers.addAll(additionalIssuers);
+        return new DataspaceProfileContext(profile.name(), profile.protocolVersion(), profile.webhook(), function,
+                profile.protocolNamespace(), profile.jsonLdContextsUrl(), issuers);
     }
 
     private String createDidDocumentJson() {
@@ -213,8 +239,14 @@ public class DcpPresentationFlowTest {
                 )
                 .build();
         try {
-            return new ObjectMapper().writeValueAsString(doc);
-        } catch (JsonProcessingException e) {
+            var mapper = new ObjectMapper();
+            // DCP 1.0 (section 4.3): the key that signs Self-Issued ID Tokens must be a capabilityInvocation method;
+            // the DCP TCK (since 1.2) checks it before answering a presentation query
+            @SuppressWarnings("unchecked")
+            var json = (Map<String, Object>) mapper.convertValue(doc, Map.class);
+            json.put("capabilityInvocation", List.of(verifierKey.getKeyID()));
+            return mapper.writeValueAsString(json);
+        } catch (JacksonException e) {
             throw new AssertionError(e);
         }
     }
@@ -232,6 +264,8 @@ public class DcpPresentationFlowTest {
                 put("web.http.protocol.path", PROTOCOL_API_PATH);
                 put("web.http.protocol.port", String.valueOf(PROTOCOL_API_PORT));
                 put("edc.participant.id", VERIFIER_DID);
+                // EDC 1.0 single participant runtime: the participant context the runtime acts for
+                put("edc.participant.context.id", "verifier");
                 put("edc.iam.issuer.id", VERIFIER_DID);
                 put("edc.iam.sts.oauth.token.url", "https://example.com/token");
                 put("edc.iam.sts.oauth.client.id", "test-client-id");

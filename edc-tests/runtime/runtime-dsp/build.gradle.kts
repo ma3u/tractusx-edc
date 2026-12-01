@@ -24,18 +24,17 @@ plugins {
 
 
 dependencies {
-    implementation(project(":edc-tests:runtime:runtime-postgresql")) {
-        // Since EDC 0.18 the tck-extension provides its own no-op DataFlowController, as the DSP TCK only covers the
-        // control plane protocol. Remove the legacy data plane signaling so that this controller is the only one.
+    // The DSP TCK covers the control plane protocol only: the Postgres control plane without a data plane. Since EDC
+    // 0.18 the tck-extension provides its own no-op DataFlowController; the legacy data plane signaling is left out so
+    // that this controller is the only one. (runtime-postgresql also brings the Tractus-X data plane, which EDC 1.0
+    // does not run inside the connector.)
+    implementation(project(":edc-controlplane:edc-controlplane-postgresql-hashicorp-vault")) {
+        exclude("org.eclipse.edc", "vault-hashicorp")
+        exclude(module = "cx-dcp")
         exclude(module = "legacy-data-plane-signaling")
     }
+    implementation(project(":edc-extensions:single-participant-vault"))
     runtimeOnly(libs.tck.extension)
-}
-
-application {
-    mainClass.set("org.eclipse.edc.boot.system.runtime.BaseRuntime")
-}
-
-edcBuild {
-    publish.set(false)
+    // provides the single participant context before the extensions that inject it (see the module)
+    runtimeOnly(project(":edc-tests:runtime:participant-context-provider"))
 }

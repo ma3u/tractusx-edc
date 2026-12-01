@@ -67,7 +67,7 @@ public class MockTokenValidationAction implements TokenValidationAction {
             rules.add(new NotBeforeValidationRule(clock, 4, true));
             rules.add(new HasSubjectRule());
             rules.add(new JtiValidationRule(jtiValidationStore, null));
-            rules.add(new IssuerKeyIdValidationRule(keyId));
+            rules.add(new IssuerKeyIdValidationRule());
             rules.add(new AudienceValidationRule(audResolver(tokenRepresentation)));
 
             return tokenValidationService.validate(tokenRepresentation, publicKeyResolver, rules);

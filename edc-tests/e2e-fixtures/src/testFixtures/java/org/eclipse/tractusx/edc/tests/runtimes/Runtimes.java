@@ -20,10 +20,10 @@
 
 package org.eclipse.tractusx.edc.tests.runtimes;
 
+import org.eclipse.edc.controlplane.iam.AudienceResolver;
 import org.eclipse.edc.junit.extensions.EmbeddedRuntime;
 import org.eclipse.edc.junit.extensions.RuntimeExtension;
 import org.eclipse.edc.protocol.spi.DefaultParticipantIdExtractionFunction;
-import org.eclipse.edc.controlplane.iam.AudienceResolver;
 import org.eclipse.edc.spi.result.Result;
 import org.eclipse.edc.spi.system.ServiceExtension;
 import org.eclipse.edc.spi.system.configuration.Config;

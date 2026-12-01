@@ -22,8 +22,6 @@ package org.eclipse.tractusx.edc.tests.transfer;
 import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
 import jakarta.json.JsonObject;
 import org.eclipse.edc.connector.controlplane.transfer.spi.types.TransferProcessStates;
-import org.eclipse.edc.connector.dataplane.spi.DataFlowStates;
-import org.eclipse.edc.connector.dataplane.spi.store.DataPlaneStore;
 import org.eclipse.edc.policy.model.Operator;
 import org.eclipse.tractusx.edc.tests.ParticipantAwareTest;
 import org.eclipse.tractusx.edc.tests.RuntimeAwareTest;
@@ -153,7 +151,7 @@ public abstract class ProviderPushBaseTest implements ParticipantAwareTest, Runt
         waitAndAssert(
                 POLL_DELAY,
                 () -> transferProcessIsInState(consumerTransferProcessId, TransferProcessStates.STARTED),
-                () -> dataFlowIsInState(providerTransferProcessId, DataFlowStates.STARTED));
+                () -> providerTransferIsInState(providerTransferProcessId, TransferProcessStates.STARTED));
         server.verify(anyRequestedFor(urlPathEqualTo(MOCK_BACKEND_SOURCE_PATH)));
         server.verify(anyRequestedFor(urlPathEqualTo(MOCK_BACKEND_DESTINATION_PATH)));
 
@@ -162,7 +160,7 @@ public abstract class ProviderPushBaseTest implements ParticipantAwareTest, Runt
         waitAndAssert(
                 POLL_DELAY,
                 () -> transferProcessIsInState(consumerTransferProcessId, TransferProcessStates.STARTED),
-                () -> dataFlowIsInState(providerTransferProcessId, DataFlowStates.STARTED));
+                () -> providerTransferIsInState(providerTransferProcessId, TransferProcessStates.STARTED));
 
         server.verify(2, anyRequestedFor(urlPathEqualTo(MOCK_BACKEND_SOURCE_PATH)));
         server.verify(2, anyRequestedFor(urlPathEqualTo(MOCK_BACKEND_DESTINATION_PATH)));
@@ -170,7 +168,7 @@ public abstract class ProviderPushBaseTest implements ParticipantAwareTest, Runt
         consumer().terminateTransfer(consumerTransferProcessId);
         consumer().awaitTransferToBeInState(consumerTransferProcessId, TransferProcessStates.TERMINATED);
         await().atMost(ASYNC_TIMEOUT)
-                .untilAsserted(() -> dataFlowIsInState(providerTransferProcessId, DataFlowStates.TERMINATED));
+                .untilAsserted(() -> providerTransferIsInState(providerTransferProcessId, TransferProcessStates.TERMINATED));
     }
 
     private void waitAndAssert(Duration duration, Runnable... assertions) {
@@ -181,9 +179,9 @@ public abstract class ProviderPushBaseTest implements ParticipantAwareTest, Runt
         assertThat(consumer().getTransferProcessState(transferProcessId)).isEqualTo(state.name());
     }
 
-    private void dataFlowIsInState(String dataFlowId, DataFlowStates state) {
-        var dataflow = providerRuntime().getService(DataPlaneStore.class).findById(dataFlowId);
-        assertThat(dataflow.getState()).isEqualTo(state.code());
+    // EDC 1.0 runs no data plane inside the control plane: the provider's transfer process carries the flow state
+    private void providerTransferIsInState(String providerTransferProcessId, TransferProcessStates state) {
+        assertThat(provider().getTransferProcessState(providerTransferProcessId)).isEqualTo(state.name());
     }
 
     private String createMockHttpDataUrl(String path) {

@@ -39,7 +39,10 @@ dependencies {
     testFixturesApi(libs.edc.lib.jws2020)
     testFixturesApi(libs.edc.lib.token)
     testFixturesApi(libs.edc.lib.util)
-    testFixturesApi(libs.edc.aws.s3.core)
+    testFixturesApi(libs.edc.aws.s3.core) {
+        // aws-s3-core 0.18.0 brings the 0.18 participant context SPI, whose ParticipantContext shadows the 1.0 one
+        exclude(group = "org.eclipse.edc", module = "connector-participant-context-spi")
+    }
     testFixturesApi(project(":spi:edr-spi"))
     testFixturesApi(libs.edc.spi.jsonld)
     testFixturesApi(libs.edc.spi.decentralized.claims)

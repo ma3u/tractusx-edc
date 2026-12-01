@@ -28,6 +28,7 @@ dependencies {
     testImplementation(libs.edc.spi.decentralized.claims)
     testImplementation(libs.edc.spi.identity.did)
     testImplementation(libs.edc.core.controlplane)
+    testImplementation(libs.edc.core.connector) // DataspaceProfileContextRegistryImpl
     testImplementation(libs.nimbus.jwt)
     testImplementation(libs.restAssured)
 

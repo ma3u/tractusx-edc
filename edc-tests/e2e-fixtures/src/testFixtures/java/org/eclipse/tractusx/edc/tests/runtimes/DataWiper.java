@@ -22,9 +22,9 @@ package org.eclipse.tractusx.edc.tests.runtimes;
 import org.eclipse.edc.connector.controlplane.asset.spi.index.AssetIndex;
 import org.eclipse.edc.connector.controlplane.contract.spi.offer.store.ContractDefinitionStore;
 import org.eclipse.edc.connector.controlplane.policy.spi.store.PolicyDefinitionStore;
-import org.eclipse.tractusx.edc.edr.spi.store.EndpointDataReferenceStore;
 import org.eclipse.edc.spi.query.QuerySpec;
 import org.eclipse.edc.spi.system.ServiceExtensionContext;
+import org.eclipse.tractusx.edc.edr.spi.store.EndpointDataReferenceStore;
 import org.eclipse.tractusx.edc.validation.businesspartner.spi.store.BusinessPartnerStore;
 
 import static org.eclipse.tractusx.edc.tests.TestRuntimeConfiguration.CONSUMER_BPN;
@@ -57,18 +57,18 @@ public class DataWiper {
 
     public void clearContractDefinitions() {
         var cds = context.getService(ContractDefinitionStore.class);
-        cds.findAll(QuerySpec.max()).forEach(cd -> cds.deleteById(cd.getId()));
+        cds.findAll(QuerySpec.max()).forEach(cd -> cds.deleteById(cd.getParticipantContextId(), cd.getId()));
     }
 
     public void clearPolicies() {
         var ps = context.getService(PolicyDefinitionStore.class);
         // must .collect() here, otherwise we'll get a ConcurrentModificationException
-        ps.findAll(QuerySpec.max()).toList().forEach(p -> ps.delete(p.getId()));
+        ps.findAll(QuerySpec.max()).toList().forEach(p -> ps.delete(p.getParticipantContextId(), p.getId()));
     }
 
     public void clearAssetIndex() {
         var index = context.getService(AssetIndex.class, true);
-        index.queryAssets(QuerySpec.max()).forEach(asset -> index.deleteById(asset.getId()));
+        index.queryAssets(QuerySpec.max()).forEach(asset -> index.deleteById(asset.getParticipantContextId(), asset.getId()));
     }
 
     public void clearEdrCache() {

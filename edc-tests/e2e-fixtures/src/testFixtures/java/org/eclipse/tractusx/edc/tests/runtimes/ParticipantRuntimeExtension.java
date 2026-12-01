@@ -122,11 +122,6 @@ public class ParticipantRuntimeExtension extends RuntimePerClassExtension implem
             }
 
             @Override
-            public Result<PrivateKey> resolvePrivateKey(String id) {
-                return Result.success(privateKey);
-            }
-
-            @Override
             public Result<PrivateKey> resolvePrivateKey(String participantContextId, String id) {
                 return Result.success(privateKey);
             }

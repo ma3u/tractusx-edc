@@ -27,6 +27,8 @@ dependencies {
     implementation(project(":edc-controlplane:edc-controlplane-base")) {
         exclude(module = "cx-dcp")
     }
+    // provides the single participant context before the extensions that inject it (see the module)
+    runtimeOnly(project(":edc-tests:runtime:participant-context-provider"))
 }
 
 application {

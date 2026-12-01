@@ -25,6 +25,7 @@ dependencies {
     testImplementation(testFixtures(project(":edc-tests:e2e-fixtures")))
     testImplementation(libs.edc.junit)
     testImplementation(libs.edc.core.controlplane)
+    testImplementation(libs.edc.core.connector) // DataspaceProfileContextRegistryImpl
     testImplementation(libs.awaitility)
     testImplementation(libs.testcontainers.junit)
     testImplementation(libs.tck.core)

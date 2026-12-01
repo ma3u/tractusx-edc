@@ -20,15 +20,17 @@
 package org.eclipse.tractusx.edc.tests.tck.dsp;
 
 import org.eclipse.edc.connector.controlplane.policy.spi.store.PolicyArchive;
-import org.eclipse.edc.connector.controlplane.profile.DataspaceProfileContextRegistryImpl;
+import org.eclipse.edc.connector.core.profile.DataspaceProfileContextRegistryImpl;
 import org.eclipse.edc.junit.annotations.EndToEndTest;
 import org.eclipse.edc.junit.extensions.EmbeddedRuntime;
 import org.eclipse.edc.junit.extensions.RuntimeExtension;
 import org.eclipse.edc.junit.extensions.RuntimePerClassExtension;
 import org.eclipse.edc.junit.testfixtures.TestUtils;
 import org.eclipse.edc.policy.model.Policy;
+import org.eclipse.edc.protocol.spi.DataspaceProfileContext;
 import org.eclipse.edc.protocol.spi.DataspaceProfileContextRegistry;
 import org.eclipse.edc.protocol.spi.ParticipantIdExtractionFunction;
+import org.eclipse.edc.protocol.spi.TrustedIssuer;
 import org.eclipse.edc.spi.monitor.ConsoleMonitor;
 import org.eclipse.edc.spi.result.StoreResult;
 import org.eclipse.edc.spi.system.configuration.Config;
@@ -52,13 +54,15 @@ import org.testcontainers.utility.MountableFile;
 import java.net.URI;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.eclipse.edc.util.io.Ports.getFreePort;
 import static org.eclipse.tractusx.edc.edr.spi.CoreConstants.BPN_PREFIX;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.spy;
 
 @EndToEndTest
@@ -122,12 +126,36 @@ public class EdcCompatibilityPostgresTest {
             .registerServiceMock(DataspaceProfileContextRegistry.class, DATASPACE_PROFILE_CONTEXT_REGISTRY_SPY)
             .configurationProvider(() -> EdcCompatibilityPostgresTest.runtimeConfiguration().merge(POSTGRES.getConfig(CONNECTOR_UNDER_TEST))));
 
-    private static final GenericContainer<?> TCK_CONTAINER = new TckContainer<>("eclipsedataspacetck/dsp-tck-runtime:1.0.1");
+    private static final GenericContainer<?> TCK_CONTAINER = new TckContainer<>("eclipsedataspacetck/dsp-tck-runtime:1.0.3");
 
     @BeforeEach
     void setUp() {
         ParticipantIdExtractionFunction function = ct -> ct.getStringClaim("client_id");
-        doReturn(function).when(DATASPACE_PROFILE_CONTEXT_REGISTRY_SPY).getIdExtractionFunction(any());
+        stubProfiles(function, List.of());
+    }
+
+    /**
+     * EDC 1.0 keeps the participant id extraction function (and the trusted issuers) in each dataspace profile:
+     * every profile the registry hands out carries the TCK's function and the given additional trusted issuers.
+     */
+    @SuppressWarnings("unchecked")
+    private static void stubProfiles(ParticipantIdExtractionFunction function, List<TrustedIssuer> additionalIssuers) {
+        doAnswer(invocation -> withTck((DataspaceProfileContext) invocation.callRealMethod(), function, additionalIssuers))
+                .when(DATASPACE_PROFILE_CONTEXT_REGISTRY_SPY).getProfile(any());
+        doAnswer(invocation -> ((List<DataspaceProfileContext>) invocation.callRealMethod()).stream()
+                .map(profile -> withTck(profile, function, additionalIssuers)).toList())
+                .when(DATASPACE_PROFILE_CONTEXT_REGISTRY_SPY).getProfiles();
+    }
+
+    private static DataspaceProfileContext withTck(DataspaceProfileContext profile, ParticipantIdExtractionFunction function,
+                                                   List<TrustedIssuer> additionalIssuers) {
+        if (profile == null) {
+            return null;
+        }
+        var issuers = new ArrayList<TrustedIssuer>(profile.trustedIssuers() == null ? List.of() : profile.trustedIssuers());
+        issuers.addAll(additionalIssuers);
+        return new DataspaceProfileContext(profile.name(), profile.protocolVersion(), profile.webhook(), function,
+                profile.protocolNamespace(), profile.jsonLdContextsUrl(), issuers);
     }
 
     private static Config runtimeConfiguration() {
