@@ -19,6 +19,7 @@
 
 package org.eclipse.tractusx.edc.iam.dcp.cache;
 
+import com.nimbusds.jwt.JWTParser;
 import org.eclipse.edc.iam.verifiablecredentials.rules.IsInValidityPeriod;
 import org.eclipse.edc.iam.verifiablecredentials.rules.IsNotRevoked;
 import org.eclipse.edc.iam.verifiablecredentials.spi.VerifiableCredentialValidationService;
@@ -35,6 +36,7 @@ import org.eclipse.tractusx.edc.spi.dcp.VerifiablePresentationCache;
 import org.eclipse.tractusx.edc.spi.dcp.VerifiablePresentationCacheEntry;
 import org.eclipse.tractusx.edc.spi.dcp.VerifiablePresentationCacheStore;
 
+import java.text.ParseException;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -55,6 +57,11 @@ import static org.eclipse.edc.spi.result.Result.success;
 public class VerifiablePresentationCacheImpl implements VerifiablePresentationCache {
 
     public static final long DEFAULT_VP_CACHE_VALIDITY_SECONDS = 86400; //24h
+    /**
+     * A cached presentation that expires within this margin is not handed out any more: it would expire while the
+     * request is processed.
+     */
+    static final long PRESENTATION_EXPIRY_MARGIN_SECONDS = 10;
 
     private final long cacheValidity;
     private final Clock clock;
@@ -99,7 +106,8 @@ public class VerifiablePresentationCacheImpl implements VerifiablePresentationCa
             return StoreResult.notFound(msg);
         }
 
-        if (isExpired(cacheResult.getContent()) || expiredOrRevoked(cacheResult.getContent().getPresentations())) {
+        var presentations = cacheResult.getContent().getPresentations();
+        if (isExpired(cacheResult.getContent()) || presentationExpired(presentations) || expiredOrRevoked(presentations)) {
             var removeResult = store.remove(participantContextId, counterPartyDid, scopes);
             if (removeResult.failed()) {
                 monitor.warning(format("Failed to remove expired or invalid entry from cache for %s: %s", counterPartyDid, removeResult.getFailureDetail()));
@@ -205,6 +213,31 @@ public class VerifiablePresentationCacheImpl implements VerifiablePresentationCa
 
     private boolean isExpired(VerifiablePresentationCacheEntry entry) {
         return entry.getCachedAt().plus(cacheValidity, ChronoUnit.SECONDS).isBefore(Instant.now(clock));
+    }
+
+    /**
+     * Since EDC 1.0 the identity service validates the presentations it gets from the cache again, including the
+     * expiry ({@code exp}) of a JWT presentation. Presentations are short-lived, so a cached presentation that has
+     * expired must be requested again instead of failing every request until the cache entry expires.
+     */
+    private boolean presentationExpired(List<VerifiablePresentationContainer> presentations) {
+        return presentations.stream()
+                .map(VerifiablePresentationContainer::rawVp)
+                .map(this::jwtExpiry)
+                .anyMatch(expiry -> expiry != null && !expiry.isAfter(Instant.now(clock).plusSeconds(PRESENTATION_EXPIRY_MARGIN_SECONDS)));
+    }
+
+    private Instant jwtExpiry(String rawPresentation) {
+        if (rawPresentation == null) {
+            return null;
+        }
+        try {
+            var expiry = JWTParser.parse(rawPresentation).getJWTClaimsSet().getExpirationTime();
+            return expiry == null ? null : expiry.toInstant();
+        } catch (ParseException e) {
+            // not a JWT (e.g. a JSON-LD presentation): its validity is covered by the credential checks
+            return null;
+        }
     }
 
     private boolean expiredOrRevoked(List<VerifiablePresentationContainer> presentations) {

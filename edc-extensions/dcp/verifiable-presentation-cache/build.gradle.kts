@@ -31,6 +31,7 @@ dependencies {
     implementation(libs.edc.iam.decentralized.claims.service)
 
     implementation(project(":spi:dcp-spi"))
+    implementation(libs.nimbus.jwt)
 
     testImplementation(libs.edc.junit)
 }

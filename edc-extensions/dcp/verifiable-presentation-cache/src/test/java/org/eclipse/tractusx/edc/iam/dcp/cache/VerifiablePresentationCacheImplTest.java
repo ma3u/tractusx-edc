@@ -19,6 +19,8 @@
 
 package org.eclipse.tractusx.edc.iam.dcp.cache;
 
+import com.nimbusds.jwt.JWTClaimsSet;
+import com.nimbusds.jwt.PlainJWT;
 import org.eclipse.edc.iam.verifiablecredentials.spi.VerifiableCredentialValidationService;
 import org.eclipse.edc.iam.verifiablecredentials.spi.model.RevocationServiceRegistry;
 import org.eclipse.edc.iam.verifiablecredentials.spi.model.VerifiableCredential;
@@ -38,6 +40,7 @@ import org.junit.jupiter.api.Test;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Date;
 import java.util.List;
 import java.util.function.UnaryOperator;
 
@@ -232,6 +235,39 @@ class VerifiablePresentationCacheImplTest {
         }
 
         @Test
+        void query_cachedPresentationJwtExpired_returnNotFoundAndRemove() {
+            var now = Instant.parse("2026-12-01T12:00:00Z");
+            when(clock.instant()).thenReturn(now);
+            when(vpContainer.rawVp()).thenReturn(jwt(now.minusSeconds(1)));
+            when(store.query(participantContextId, counterPartyDid, scopes)).thenReturn(StoreResult.success(entry()));
+
+            var result = cache.query(participantContextId, counterPartyDid, scopes);
+
+            assertThat(result).isFailed();
+            verify(store).remove(participantContextId, counterPartyDid, scopes);
+        }
+
+        @Test
+        void query_cachedPresentationJwtAboutToExpire_returnNotFound() {
+            var now = Instant.parse("2026-12-01T12:00:00Z");
+            when(clock.instant()).thenReturn(now);
+            when(vpContainer.rawVp()).thenReturn(jwt(now.plusSeconds(VerifiablePresentationCacheImpl.PRESENTATION_EXPIRY_MARGIN_SECONDS - 1)));
+            when(store.query(participantContextId, counterPartyDid, scopes)).thenReturn(StoreResult.success(entry()));
+
+            assertThat(cache.query(participantContextId, counterPartyDid, scopes)).isFailed();
+        }
+
+        @Test
+        void query_cachedPresentationJwtValid_returnFromStore() {
+            var now = Instant.parse("2026-12-01T12:00:00Z");
+            when(clock.instant()).thenReturn(now);
+            when(vpContainer.rawVp()).thenReturn(jwt(now.plusSeconds(300)));
+            when(store.query(participantContextId, counterPartyDid, scopes)).thenReturn(StoreResult.success(entry()));
+
+            assertThat(cache.query(participantContextId, counterPartyDid, scopes)).isSucceeded();
+        }
+
+        @Test
         void query_cachedCredentialExpired_returnNotFound() {
             var storeResult = StoreResult.success(cacheEntry());
             when(store.query(participantContextId, counterPartyDid, scopes)).thenReturn(storeResult);
@@ -283,5 +319,13 @@ class VerifiablePresentationCacheImplTest {
 
     private VerifiablePresentationCacheEntry cacheEntry() {
         return new VerifiablePresentationCacheEntry(participantContextId, counterPartyDid, scopes, List.of(vpContainer), cachedAt);
+    }
+
+    private VerifiablePresentationCacheEntry entry() {
+        return new VerifiablePresentationCacheEntry(participantContextId, counterPartyDid, scopes, List.of(vpContainer), cachedAt);
+    }
+
+    private static String jwt(Instant expiry) {
+        return new PlainJWT(new JWTClaimsSet.Builder().expirationTime(Date.from(expiry)).build()).serialize();
     }
 }
