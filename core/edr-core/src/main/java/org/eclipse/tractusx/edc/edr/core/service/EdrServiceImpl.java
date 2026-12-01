@@ -27,11 +27,15 @@ import org.eclipse.edc.transaction.spi.TransactionContext;
 import org.eclipse.tractusx.edc.edr.spi.index.lock.EndpointDataReferenceLock;
 import org.eclipse.tractusx.edc.edr.spi.service.EdrService;
 import org.eclipse.tractusx.edc.edr.spi.store.EndpointDataReferenceStore;
+import org.eclipse.tractusx.edc.edr.spi.token.DataPlaneTokenClient;
 import org.eclipse.tractusx.edc.edr.spi.types.EndpointDataReferenceEntry;
 import org.eclipse.tractusx.edc.edr.spi.types.RefreshMode;
 import org.eclipse.tractusx.edc.spi.tokenrefresh.common.TokenRefreshHandler;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+
+import static org.eclipse.tractusx.edc.edr.spi.CoreConstants.EDR_PROPERTY_AUTHORIZATION;
 
 public class EdrServiceImpl implements EdrService {
 
@@ -40,21 +44,56 @@ public class EdrServiceImpl implements EdrService {
     private final TransactionContext transactionContext;
     private final Monitor monitor;
     private final EndpointDataReferenceLock edrLock;
+    private final DataPlaneTokenClient dataPlaneTokenClient;
 
     public EdrServiceImpl(EndpointDataReferenceStore edrStore, TokenRefreshHandler tokenRefreshHandler, TransactionContext transactionContext, Monitor monitor, EndpointDataReferenceLock edrLock) {
+        this(edrStore, tokenRefreshHandler, transactionContext, monitor, edrLock, null);
+    }
+
+    /**
+     * Creates the EDR service.
+     *
+     * @param dataPlaneTokenClient reads the access token from the consumer's data plane (EDC 1.0 Data Plane Signaling:
+     *                             the data plane caches and renews it). If {@code null}, the EDR holds the token and it
+     *                             is renewed with the {@link TokenRefreshHandler}.
+     */
+    public EdrServiceImpl(EndpointDataReferenceStore edrStore, TokenRefreshHandler tokenRefreshHandler, TransactionContext transactionContext, Monitor monitor,
+                          EndpointDataReferenceLock edrLock, @Nullable DataPlaneTokenClient dataPlaneTokenClient) {
         this.edrStore = edrStore;
         this.tokenRefreshHandler = tokenRefreshHandler;
         this.transactionContext = transactionContext;
         this.monitor = monitor.withPrefix(getClass().getSimpleName());
         this.edrLock = edrLock;
+        this.dataPlaneTokenClient = dataPlaneTokenClient;
     }
 
     @Override
     public ServiceResult<DataAddress> resolveByTransferProcess(String transferProcessId, RefreshMode mode) {
+        if (dataPlaneTokenClient != null) {
+            return transactionContext.execute(() -> edrStore.resolveByTransferProcess(transferProcessId)
+                    .flatMap(ServiceResult::from)
+                    .compose(edr -> withDataPlaneToken(transferProcessId, edr)));
+        }
         return transactionContext.execute(() -> edrStore.resolveByTransferProcess(transferProcessId)
                 .flatMap(ServiceResult::from)
                 .compose(edr -> handleRefresh(transferProcessId, edr, mode)));
 
+    }
+
+    /**
+     * Completes the stored EDR with the access token the consumer's data plane holds. The data plane renews the token
+     * when it is about to expire, so the refresh modes need no handling here: every call returns a valid token.
+     */
+    private ServiceResult<DataAddress> withDataPlaneToken(String transferProcessId, DataAddress edr) {
+        var entry = edrStore.findById(transferProcessId);
+        if (entry == null) {
+            return ServiceResult.notFound("An EndpointDataReferenceEntry with ID '%s' does not exist".formatted(transferProcessId));
+        }
+        return dataPlaneTokenClient.getToken(entry.getParticipantContextId(), transferProcessId)
+                .map(token -> DataAddress.Builder.newInstance()
+                        .properties(edr.getProperties())
+                        .property(EDR_PROPERTY_AUTHORIZATION, token)
+                        .build());
     }
 
     @Override

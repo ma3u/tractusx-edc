@@ -28,6 +28,7 @@ import org.eclipse.edc.spi.result.StoreResult;
 import org.eclipse.edc.transaction.spi.NoopTransactionContext;
 import org.eclipse.tractusx.edc.edr.spi.index.lock.EndpointDataReferenceLock;
 import org.eclipse.tractusx.edc.edr.spi.store.EndpointDataReferenceStore;
+import org.eclipse.tractusx.edc.edr.spi.token.DataPlaneTokenClient;
 import org.eclipse.tractusx.edc.edr.spi.types.EndpointDataReferenceEntry;
 import org.eclipse.tractusx.edc.spi.tokenrefresh.common.TokenRefreshHandler;
 import org.junit.jupiter.api.BeforeEach;
@@ -39,6 +40,8 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.eclipse.edc.junit.assertions.AbstractResultAssert.assertThat;
+import static org.eclipse.edc.spi.constants.CoreConstants.EDC_NAMESPACE;
+import static org.eclipse.tractusx.edc.edr.spi.CoreConstants.EDR_PROPERTY_AUTHORIZATION;
 import static org.eclipse.tractusx.edc.edr.spi.CoreConstants.TX_AUTH_NS;
 import static org.eclipse.tractusx.edc.edr.spi.types.RefreshMode.AUTO_REFRESH;
 import static org.eclipse.tractusx.edc.edr.spi.types.RefreshMode.FORCE_REFRESH;
@@ -221,6 +224,48 @@ class EdrServiceImplTest {
 
     private DataAddress edr(String expireIn) {
         return DataAddress.Builder.newInstance().type("test").property(TX_AUTH_NS + "expiresIn", expireIn).build();
+    }
+
+    @Test
+    void resolveByTransferProcess_shouldAddTheTokenOfTheDataPlane_whenDataPlaneTokenClientConfigured() {
+        var tokenClient = mock(DataPlaneTokenClient.class);
+        var service = new EdrServiceImpl(edrStore, tokenRefreshHandler, new NoopTransactionContext(), monitor, edrLock, tokenClient);
+        var entry = EndpointDataReferenceEntry.Builder.newInstance().transferProcessId("tp").assetId("asset").agreementId("agreement")
+                .providerId("provider").participantContextId("consumer").build();
+        when(edrStore.resolveByTransferProcess("tp")).thenReturn(StoreResult.success(DataAddress.Builder.newInstance()
+                .type("HTTP").property(EDC_NAMESPACE + "endpoint", "http://endpoint").build()));
+        when(edrStore.findById("tp")).thenReturn(entry);
+        when(tokenClient.getToken("consumer", "tp")).thenReturn(ServiceResult.success("access-token"));
+
+        for (var mode : List.of(NO_REFRESH, AUTO_REFRESH, FORCE_REFRESH)) {
+            assertThat(service.resolveByTransferProcess("tp", mode)).isSucceeded().satisfies(address -> {
+                Assertions.assertThat(address.getStringProperty(EDR_PROPERTY_AUTHORIZATION)).isEqualTo("access-token");
+                Assertions.assertThat(address.getStringProperty(EDC_NAMESPACE + "endpoint")).isEqualTo("http://endpoint");
+            });
+        }
+        verifyNoInteractions(tokenRefreshHandler, edrLock);
+    }
+
+    @Test
+    void resolveByTransferProcess_shouldFail_whenDataPlaneHoldsNoToken() {
+        var tokenClient = mock(DataPlaneTokenClient.class);
+        var service = new EdrServiceImpl(edrStore, tokenRefreshHandler, new NoopTransactionContext(), monitor, edrLock, tokenClient);
+        when(edrStore.resolveByTransferProcess("tp")).thenReturn(StoreResult.success(edr()));
+        when(edrStore.findById("tp")).thenReturn(edrEntry("asset", "tp"));
+        when(tokenClient.getToken(any(), eq("tp"))).thenReturn(ServiceResult.notFound("no token"));
+
+        assertThat(service.resolveByTransferProcess("tp", AUTO_REFRESH)).isFailed();
+        verifyNoInteractions(tokenRefreshHandler);
+    }
+
+    @Test
+    void resolveByTransferProcess_shouldNotAskTheDataPlane_whenNoEdr() {
+        var tokenClient = mock(DataPlaneTokenClient.class);
+        var service = new EdrServiceImpl(edrStore, tokenRefreshHandler, new NoopTransactionContext(), monitor, edrLock, tokenClient);
+        when(edrStore.resolveByTransferProcess("tp")).thenReturn(StoreResult.notFound("not found"));
+
+        assertThat(service.resolveByTransferProcess("tp", AUTO_REFRESH)).isFailed();
+        verifyNoInteractions(tokenClient);
     }
 
     private DataAddress edr() {

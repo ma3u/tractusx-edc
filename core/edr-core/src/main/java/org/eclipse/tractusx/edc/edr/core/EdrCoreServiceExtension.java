@@ -19,16 +19,21 @@
 
 package org.eclipse.tractusx.edc.edr.core;
 
+import org.eclipse.edc.http.spi.EdcHttpClient;
 import org.eclipse.edc.runtime.metamodel.annotation.Extension;
 import org.eclipse.edc.runtime.metamodel.annotation.Inject;
 import org.eclipse.edc.runtime.metamodel.annotation.Provider;
+import org.eclipse.edc.runtime.metamodel.annotation.Setting;
 import org.eclipse.edc.spi.monitor.Monitor;
 import org.eclipse.edc.spi.system.ServiceExtension;
+import org.eclipse.edc.spi.types.TypeManager;
 import org.eclipse.edc.transaction.spi.TransactionContext;
 import org.eclipse.tractusx.edc.edr.core.service.EdrServiceImpl;
+import org.eclipse.tractusx.edc.edr.core.token.SigletTokenClient;
 import org.eclipse.tractusx.edc.edr.spi.index.lock.EndpointDataReferenceLock;
 import org.eclipse.tractusx.edc.edr.spi.service.EdrService;
 import org.eclipse.tractusx.edc.edr.spi.store.EndpointDataReferenceStore;
+import org.eclipse.tractusx.edc.edr.spi.token.DataPlaneTokenClient;
 import org.eclipse.tractusx.edc.spi.tokenrefresh.common.TokenRefreshHandler;
 
 /**
@@ -37,6 +42,7 @@ import org.eclipse.tractusx.edc.spi.tokenrefresh.common.TokenRefreshHandler;
 @Extension(value = EdrCoreServiceExtension.NAME)
 public class EdrCoreServiceExtension implements ServiceExtension {
     protected static final String NAME = "EDR Core Service extension";
+    public static final String DATA_PLANE_TOKEN_URL = "tx.edc.edr.dataplane.token.url";
 
     @Inject
     private Monitor monitor;
@@ -53,6 +59,21 @@ public class EdrCoreServiceExtension implements ServiceExtension {
     @Inject
     private EndpointDataReferenceLock edrLock;
 
+    @Setting(key = DATA_PLANE_TOKEN_URL, required = false,
+            description = "Base URL of the consumer data plane's token API (siglet: its Siglet API, e.g. http://siglet:8080). " +
+                    "If set, the EDR API returns the access token the data plane holds and renews (EDC 1.0 Data Plane Signaling); " +
+                    "otherwise the EDR holds the token and it is renewed with the token refresh handler.")
+    private String dataPlaneTokenUrl;
+
+    @Inject(required = false)
+    private DataPlaneTokenClient dataPlaneTokenClient;
+
+    @Inject
+    private EdcHttpClient httpClient;
+
+    @Inject
+    private TypeManager typeManager;
+
     @Override
     public String name() {
         return NAME;
@@ -60,6 +81,11 @@ public class EdrCoreServiceExtension implements ServiceExtension {
 
     @Provider
     public EdrService edrService() {
-        return new EdrServiceImpl(edrStore, tokenRefreshHandler, transactionContext, monitor, edrLock);
+        var tokenClient = dataPlaneTokenClient;
+        if (tokenClient == null && dataPlaneTokenUrl != null && !dataPlaneTokenUrl.isBlank()) {
+            monitor.info("EDR access tokens are read from the consumer data plane at %s".formatted(dataPlaneTokenUrl));
+            tokenClient = new SigletTokenClient(httpClient, typeManager.getMapper(), dataPlaneTokenUrl, null, monitor);
+        }
+        return new EdrServiceImpl(edrStore, tokenRefreshHandler, transactionContext, monitor, edrLock, tokenClient);
     }
 }
