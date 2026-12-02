@@ -52,6 +52,26 @@ class BusinessPartnerNumberConstraintFunctionTest {
     }
 
     @Test
+    void evaluate_whenIsAnyOfWithSeveralPlainStrings_asEdc10TransformsAnArray() {
+        var rightValue = List.of("BPNL00000000002B", TEST_BPN);
+        when(participantAgent.getClaims()).thenReturn(Map.of("vc", bpnVcList(TEST_BPN)));
+        assertThat(function.evaluate(Operator.IS_ANY_OF, rightValue, null, context)).isTrue();
+    }
+
+    @Test
+    void evaluate_whenIsAnyOfWithSeveralPlainStrings_andBpnNotInList_returnsFalse() {
+        var rightValue = List.of("BPNL00000000002B", "BPNL00000000003C");
+        when(participantAgent.getClaims()).thenReturn(Map.of("vc", bpnVcList(TEST_BPN)));
+        assertThat(function.evaluate(Operator.IS_ANY_OF, rightValue, null, context)).isFalse();
+    }
+
+    @Test
+    void validate_whenIsAnyOfWithSeveralPlainStrings_asEdc10TransformsAnArray_thenSuccess() {
+        var result = function.validate(Operator.IS_ANY_OF, List.of("BPNL00000000001A", "BPNL00000000002B"), null);
+        assertThat(result.succeeded()).isTrue();
+    }
+
+    @Test
     void evaluate_whenIsNoneOf_andBpnNotInList() {
         var bpn1 = Map.of("string", "BPNL00000000002B");
         var rightValue = List.of(Map.of("@value", bpn1));

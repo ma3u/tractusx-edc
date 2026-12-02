@@ -26,6 +26,7 @@ import org.eclipse.edc.policy.model.Operator;
 import org.eclipse.edc.policy.model.Permission;
 import org.eclipse.edc.spi.result.Failure;
 import org.eclipse.edc.spi.result.Result;
+import org.eclipse.tractusx.edc.core.utils.RightOperandValues;
 import org.eclipse.tractusx.edc.core.utils.credentials.CredentialTypePredicate;
 import org.eclipse.tractusx.edc.policy.cx.common.ValueValidatingConstraintFunction;
 import org.jetbrains.annotations.NotNull;
@@ -116,12 +117,7 @@ public class BusinessPartnerNumberConstraintFunction<C extends ParticipantAgentP
 
     private Result<Boolean> checkListContains(String identity, Object rightValue, Operator operator) {
         if (rightValue instanceof List<?> numbers) {
-            boolean containsBpn = numbers.stream()
-                    .filter(entry -> entry instanceof Map<?, ?>)
-                    .map(entry -> ((Map<?, ?>) entry).get("@value"))
-                    .filter(value -> value instanceof Map<?, ?>)
-                    .map(value -> ((Map<?, ?>) value).get("string"))
-                    .anyMatch(identity::equals);
+            boolean containsBpn = RightOperandValues.of(numbers).contains(identity);
 
             return success(containsBpn);
         } else if (rightValue instanceof String singleNumber) {

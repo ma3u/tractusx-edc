@@ -56,7 +56,8 @@ class ContractReferenceConstraintFunctionTest {
 
     @Test
     void validate_whenInvalidValueType_thenFailure() {
-        var result = function.validate(Operator.IS_ALL_OF, List.of("invalid"), null);
+        // EDC 1.0 passes a list of several values as a List<String>; a number is not a contract reference
+        var result = function.validate(Operator.IS_ALL_OF, List.of(42), null);
         assertThat(result.failed()).isTrue();
         assertThat(result.getFailureDetail()).contains("Invalid right-operand: ");
     }

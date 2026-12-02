@@ -28,12 +28,12 @@ import org.eclipse.edc.policy.model.Operator;
 import org.eclipse.edc.policy.model.Permission;
 import org.eclipse.edc.spi.result.Failure;
 import org.eclipse.edc.spi.result.Result;
+import org.eclipse.tractusx.edc.core.utils.RightOperandValues;
 import org.eclipse.tractusx.edc.spi.identity.mapper.BdrsClient;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Function;
@@ -116,12 +116,7 @@ public class BusinessPartnerNumberPermissionLegacyFunction<C extends Participant
 
     private Result<Boolean> checkListContains(String identity, Object rightValue, Operator operator) {
         if (rightValue instanceof List<?> numbers) {
-            boolean containsBpn = numbers.stream()
-                    .filter(entry -> entry instanceof Map<?, ?>)
-                    .map(entry -> ((Map<?, ?>) entry).get("@value"))
-                    .filter(value -> value instanceof Map<?, ?>)
-                    .map(value -> ((Map<?, ?>) value).get("string"))
-                    .anyMatch(bpn -> identity.equals(bpn));
+            boolean containsBpn = RightOperandValues.of(numbers).contains(identity);
 
             return success(containsBpn);
         }
