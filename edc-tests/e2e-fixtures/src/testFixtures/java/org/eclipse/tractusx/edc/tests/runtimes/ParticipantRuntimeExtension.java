@@ -23,6 +23,7 @@ import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.jwk.Curve;
 import com.nimbusds.jose.jwk.gen.ECKeyGenerator;
 import org.eclipse.edc.iam.decentralizedclaims.spi.SecureTokenService;
+import org.eclipse.edc.iam.did.spi.document.VerificationRelationship;
 import org.eclipse.edc.iam.did.spi.resolution.DidPublicKeyResolver;
 import org.eclipse.edc.junit.extensions.EmbeddedRuntime;
 import org.eclipse.edc.junit.extensions.RuntimePerClassExtension;
@@ -43,6 +44,7 @@ import org.junit.jupiter.api.extension.AfterEachCallback;
 import org.junit.jupiter.api.extension.ExtensionContext;
 
 import java.security.PrivateKey;
+import java.security.PublicKey;
 import java.time.Instant;
 import java.util.Date;
 import java.util.concurrent.atomic.AtomicReference;
@@ -105,7 +107,18 @@ public class ParticipantRuntimeExtension extends RuntimePerClassExtension implem
                     return jwtGenerationService.generate(participantContextId, privateAlias, new KeyIdDecorator(kid), decorator);
                 });
 
-                participantRuntimeExtension.registerServiceMock(DidPublicKeyResolver.class, keyId -> Result.success(KeyPool.forId(keyId).getPublic()));
+                // EDC 1.0.0-RC9 added resolveKey(id, relationship), so DidPublicKeyResolver is no longer a functional interface
+                participantRuntimeExtension.registerServiceMock(DidPublicKeyResolver.class, new DidPublicKeyResolver() {
+                    @Override
+                    public Result<PublicKey> resolveKey(String keyId) {
+                        return Result.success(KeyPool.forId(keyId).getPublic());
+                    }
+
+                    @Override
+                    public Result<PublicKey> resolveKey(String keyId, VerificationRelationship relationship) {
+                        return resolveKey(keyId);
+                    }
+                });
 
                 vault.storeSecret(participantContextId, privateAlias, runtimeKeyPair.toJSONString());
                 vault.storeSecret(participantContextId, publicAlias, runtimeKeyPair.toPublicJWK().toJSONString());

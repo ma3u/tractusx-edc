@@ -75,7 +75,9 @@ public class PostgresExtension implements BeforeAllCallback, AfterAllCallback {
                 group + ".url", jdbcUrl,
                 group + ".user", USER,
                 group + ".password", PASSWORD,
-                "tx.edc.postgresql.migration.schema", DB_SCHEMA_NAME
+                "tx.edc.postgresql.migration.schema", DB_SCHEMA_NAME,
+                // EDC 1.0.0-RC9 loads the SQL extensions only with this feature key
+                "edc.feature.persistence", "postgres"
         );
 
         return ConfigFactory.fromMap(settings);

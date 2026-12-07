@@ -24,10 +24,10 @@ package org.eclipse.tractusx.edc.edr.core.store;
 // (eclipse-edc/Connector#5896). Tractus-X keeps the consumer EDR store until EDRs are served
 // by the consumer's data plane.
 
-import org.eclipse.edc.boot.vault.InMemoryVault;
 import org.eclipse.edc.json.JacksonTypeManager;
 import org.eclipse.edc.query.CriterionOperatorRegistryImpl;
 import org.eclipse.edc.transaction.spi.NoopTransactionContext;
+import org.eclipse.edc.vault.InMemoryVault;
 import org.eclipse.tractusx.edc.edr.core.store.defaults.InMemoryEndpointDataReferenceEntryIndex;
 import org.eclipse.tractusx.edc.edr.core.store.defaults.VaultEndpointDataReferenceCache;
 import org.eclipse.tractusx.edc.edr.spi.store.EndpointDataReferenceStore;

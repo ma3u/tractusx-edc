@@ -329,6 +329,13 @@ spec:
             ## VAULT ##
             ###########
 
+            # EDC 1.0.0-RC9 loads the SQL and HashiCorp Vault extensions only when their feature is selected;
+            # without these the runtime falls back to in-memory stores and vault
+            - name: "EDC_FEATURE_PERSISTENCE"
+              value: "postgres"
+            - name: "EDC_FEATURE_VAULT"
+              value: "hashicorp"
+
             # see extension https://github.com/eclipse-edc/Connector/tree/main/extensions/common/vault/vault-hashicorp
             - name: "EDC_VAULT_HASHICORP_URL"
               value: {{ tpl .Values.vault.hashicorp.url . | quote }}

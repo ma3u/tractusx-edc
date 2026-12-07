@@ -32,3 +32,10 @@ dependencies {
 edcBuild {
     publish.set(false)
 }
+
+// The autodoc processor comes in at the build's EDC version (1.0.0-RC9) and reads attributes of @Extension
+// (featureKey) that the stable runtime-metamodel on this module's classpath does not have. This module is
+// not published, so it needs no autodoc manifest.
+tasks.withType<JavaCompile>().configureEach {
+    options.compilerArgs.add("-proc:none")
+}
