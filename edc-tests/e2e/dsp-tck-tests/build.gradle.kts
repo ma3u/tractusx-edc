@@ -41,6 +41,12 @@ dependencies {
     testImplementation(libs.nimbus.jwt)
 }
 
+// aws-s3-core 0.18.0 (from the e2e fixtures) registers S3CoreExtension, whose providers use transfer-spi 0.18 types that
+// EDC 1.0.0-RC9 removed (ProcessRemoteMessage): the embedded runtime would not boot. The TCKs use no S3.
+configurations.testRuntimeClasspath {
+    exclude(group = "org.eclipse.edc.aws", module = "aws-s3-core")
+}
+
 edcBuild {
     publish.set(false)
 }
