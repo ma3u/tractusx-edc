@@ -1,5 +1,6 @@
 /*
  * Copyright (c) 2025 Think-it GmbH
+ * Copyright (c) 2026 Sopra Steria SE - https://www.soprasteria.de/
  *
  * See the NOTICE file(s) distributed with this work for additional
  * information regarding copyright ownership.
@@ -93,6 +94,24 @@ public class ConnectorPostgresqlMigrationTest {
             assertThat(testMigrationHasBeenApplied(connection)).isEqualTo(true);
         } catch (SQLException e) {
             throw new RuntimeException(e);
+        }
+    }
+
+    @Test
+    void shouldCreateTheTablesOfTheUpstreamStores(ObjectFactory objectFactory, ServiceExtensionContext context) throws SQLException {
+        var migration = objectFactory.constructInstance(ConnectorPostgresqlMigration.class);
+        migration.initialize(context);
+        migration.prepare();
+
+        // stores whose tables EDC 1.0.0 no longer creates at runtime (eclipse-edc/Connector#6339), see V1_12_0
+        var upstreamStoreTables = List.of("participant_context", "edc_participant_context_config", "edc_partner_group",
+                "edc_partner", "edc_dataspace_profiles", "edc_dcp_scope", "edc_cel_expression", "edc_cached_document",
+                "edc_schema_validator_registration", "edc_tasks");
+        try (var connection = createDataSource().getConnection()) {
+            for (var table : upstreamStoreTables) {
+                assertThat(connection.getMetaData().getTables(null, "public", table, null).next())
+                        .as("table %s", table).isTrue();
+            }
         }
     }
 
