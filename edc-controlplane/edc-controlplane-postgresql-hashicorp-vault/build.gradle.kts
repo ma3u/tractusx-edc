@@ -1,6 +1,7 @@
 /********************************************************************************
  * Copyright (c) 2022 Mercedes-Benz Tech Innovation GmbH
  * Copyright (c) 2021,2022 Contributors to the Eclipse Foundation
+ * Copyright (c) 2026 Sopra Steria SE - https://www.soprasteria.de/
  *
  * See the NOTICE file(s) distributed with this work for additional
  * information regarding copyright ownership.
@@ -26,10 +27,19 @@ plugins {
 configurations.all {
     // target-node-directory-sql excluded because we provide our own file based target node directory implementation
     exclude(group = "org.eclipse.edc", module = "target-node-directory-sql")
+
+    // no federated catalog in this runtime (see edc-controlplane-base): since EDC 1.0 the controlplane-feature-sql BOM
+    // brings its SQL cache, whose table the connector migration does not create (V1_7_0 dropped it)
+    exclude("org.eclipse.edc", "federated-catalog-api")
+    exclude("org.eclipse.edc", "federated-catalog-spi")
+    exclude("org.eclipse.edc", "catalog-crawler-core")
+    exclude("org.eclipse.edc", "federated-catalog-cache-sql")
 }
 
 dependencies {
     implementation(project(":edc-controlplane:edc-controlplane-base"))
+    // PostgresqlHashicorpVaultFeatures selects the SQL stores and the HashiCorp Vault (EDC 1.0 features)
+    implementation(libs.edc.spi.core)
 
     runtimeOnly(libs.edc.bom.controlplane.feature.sql)
 
